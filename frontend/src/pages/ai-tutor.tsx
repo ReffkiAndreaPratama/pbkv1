@@ -1,6 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { BookOpenText, Bot, CheckCircle2, Send, Sparkles, Target, Trophy } from "lucide-react";
+import {
+  BookOpenText,
+  Bot,
+  CheckCircle2,
+  RefreshCw,
+  Send,
+  Sparkles,
+  Target,
+  Trophy,
+  Zap,
+} from "lucide-react";
+import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { getJalur, jalurLabel } from "@/lib/learning-path";
@@ -11,6 +22,15 @@ import type { SummaryData } from "@/lib/types";
 interface ChatMsg {
   role: "user" | "tutor";
   text: string;
+  provider?: string;
+  model?: string;
+  fallback?: boolean;
+}
+
+interface ProviderStatus {
+  configured: { gemini: boolean; groq: boolean; openrouter: boolean };
+  rateLimited: { gemini: boolean; groq: boolean; openrouter: boolean };
+  mode: string;
 }
 
 const SUGGESTIONS = [
@@ -18,30 +38,58 @@ const SUGGESTIONS = [
   "Kenapa komputer tidak mau menyala padahal lampu nyala?",
   "Bagaimana cara memeriksa RAM yang bermasalah?",
   "Jelaskan aliran daya pada PSU",
+  "Perbedaan SATA dan NVMe apa?",
+  "Cara baca kode POST card untuk diagnosis?",
 ];
 
+// Label & warna per provider
+const PROVIDER_META: Record<string, { label: string; color: string; bg: string }> = {
+  gemini:     { label: "Gemini Flash", color: "text-blue-300",   bg: "bg-blue-400/10 border-blue-400/25" },
+  groq:       { label: "Groq Llama",   color: "text-orange-300", bg: "bg-orange-400/10 border-orange-400/25" },
+  openrouter: { label: "OpenRouter",   color: "text-violet-300", bg: "bg-violet-400/10 border-violet-400/25" },
+  mock:       { label: "Mode Offline", color: "text-slate-400",  bg: "bg-slate-400/10 border-slate-400/25" },
+};
+
 export function AiTutorPage() {
-  const { user } = useAuth();
-  const location = useLocation();
-  const [summary, setSummary] = useState<SummaryData | null>(null);
+  const { user }   = useAuth();
+  const location   = useLocation();
+  const [summary, setSummary]   = useState<SummaryData | null>(null);
+  const [providerStatus, setProviderStatus] = useState<ProviderStatus | null>(null);
   const [messages, setMessages] = useState<ChatMsg[]>([
     {
       role: "tutor",
       text: "Halo! Aku TechTutor AI. Tanyakan konsep troubleshooting, minta petunjuk kasus, atau diskusi soal. Aku tidak akan memberi jawaban langsung sebelum kamu mencoba.",
     },
   ]);
-  const [input, setInput] = useState("");
+  const [input, setInput]   = useState("");
   const [loading, setLoading] = useState(false);
-  const [tab, setTab] = useState<"chat" | "panduan">("chat");
+  const [tab, setTab]       = useState<"chat" | "panduan">("chat");
+  const [activeProvider, setActiveProvider] = useState<string>("auto");
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     api.get<SummaryData>("/api/progress/summary").then(setSummary);
+    api.get<ProviderStatus>("/api/ai/status")
+      .then(setProviderStatus)
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
   }, [messages, tab]);
+
+  const clearHistory = async () => {
+    try {
+      await api.del("/api/ai/history");
+      setMessages([{
+        role: "tutor",
+        text: "Percakapan di-reset. Halo lagi! Ada yang mau kamu tanyakan?",
+      }]);
+      toast.success("Percakapan di-reset.");
+    } catch {
+      toast.error("Gagal reset percakapan.");
+    }
+  };
 
   const send = async (text?: string) => {
     const msg = (text ?? input).trim();
@@ -50,10 +98,25 @@ export function AiTutorPage() {
     setMessages((m) => [...m, { role: "user", text: msg }]);
     setLoading(true);
     try {
-      const res = await api.post<{ reply: string }>("/api/ai/chat", { message: msg, contextPage: location.pathname });
-      setMessages((m) => [...m, { role: "tutor", text: res.reply }]);
+      const res = await api.post<{ reply: string; provider: string; model: string; fallback: boolean }>(
+        "/api/ai/chat",
+        { message: msg, contextPage: location.pathname }
+      );
+      setActiveProvider(res.provider);
+      setMessages((m) => [...m, {
+        role: "tutor",
+        text: res.reply,
+        provider: res.provider,
+        model: res.model,
+        fallback: res.fallback,
+      }]);
     } catch {
-      setMessages((m) => [...m, { role: "tutor", text: "Maaf, aku sedang kesulitan terhubung. Coba lagi ya." }]);
+      setMessages((m) => [...m, {
+        role: "tutor",
+        text: "Maaf, semua provider AI sedang tidak tersedia. Coba lagi dalam beberapa menit.",
+        provider: "mock",
+        fallback: true,
+      }]);
     } finally {
       setLoading(false);
     }
@@ -63,6 +126,14 @@ export function AiTutorPage() {
 
   const p = summary.profile;
   const weakest = [...summary.masteryBySkill].sort((a, b) => a.mastery - b.mastery)[0];
+  const activeMeta = PROVIDER_META[activeProvider] ?? PROVIDER_META.mock;
+
+  // Hitung provider mana yang aktif/tersedia
+  const activeProviders = providerStatus
+    ? Object.entries(providerStatus.configured)
+        .filter(([, v]) => v)
+        .map(([k]) => k)
+    : [];
 
   return (
     <div className="ai-page">
@@ -72,24 +143,48 @@ export function AiTutorPage() {
           <h1>TechTutor AI</h1>
           <p>Pendamping belajar kontekstual — bertanya, minta petunjuk, atau diskusi konsep.</p>
         </div>
-        <span className="date-chip">
-          <Sparkles size={16} /> Anti-spoiler mode
-        </span>
+        {/* Provider indicator */}
+        <div className="flex flex-col items-end gap-1.5">
+          <span className={cn(
+            "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[9px] font-bold uppercase tracking-widest",
+            activeMeta.bg, activeMeta.color
+          )}>
+            <Zap className="h-3 w-3" />
+            {activeMeta.label}
+          </span>
+          {activeProviders.length > 0 && (
+            <span className="font-mono text-[8px] text-slate-500">
+              {activeProviders.length} provider aktif · auto-fallback
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="ai-layout">
         <section className="ai-panel">
           <div className="ai-head">
             <div className="ai-title">
-              <span>
-                <Bot size={18} />
-              </span>
+              <span><Bot size={18} /></span>
               <div>
                 <h2>TechTutor AI</h2>
-                <p>Router intent deterministik · siap membantu</p>
+                <p>
+                  {activeProviders.length > 0
+                    ? `${activeProviders.join(", ")} · auto-route aktif`
+                    : "Mode deterministik · tambahkan API key untuk LLM nyata"}
+                </p>
               </div>
             </div>
-            <span className="ai-status">● Online</span>
+            <div className="flex items-center gap-2">
+              <span className="ai-status">● Online</span>
+              <button
+                type="button"
+                onClick={() => void clearHistory()}
+                title="Reset percakapan"
+                className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
 
           <div className="ai-context">
@@ -98,10 +193,7 @@ export function AiTutorPage() {
               Jalur <strong>{jalurLabel(getJalur())}</strong> <i /> Level <strong>{p.level}</strong> <i /> XP{" "}
               <strong>{p.totalXp}</strong>
               {weakest && (
-                <>
-                  {" "}
-                  <i /> Fokus <strong>{weakest.code}</strong>
-                </>
+                <> <i /> Fokus <strong>{weakest.code}</strong></>
               )}
             </div>
           </div>
@@ -125,11 +217,25 @@ export function AiTutorPage() {
                     </div>
                   ) : (
                     <div className="ai-message" key={i}>
-                      <span>
-                        <Sparkles size={14} />
-                      </span>
+                      <span><Sparkles size={14} /></span>
                       <div>
-                        <strong>TechTutor AI</strong>
+                        <div className="flex items-center gap-2">
+                          <strong>TechTutor AI</strong>
+                          {m.provider && m.provider !== "mock" && (
+                            <span className={cn(
+                              "rounded-full border px-1.5 py-0 font-mono text-[7px] font-bold uppercase tracking-widest",
+                              (PROVIDER_META[m.provider] ?? PROVIDER_META.mock).bg,
+                              (PROVIDER_META[m.provider] ?? PROVIDER_META.mock).color
+                            )}>
+                              {(PROVIDER_META[m.provider] ?? PROVIDER_META.mock).label}
+                            </span>
+                          )}
+                          {m.fallback && (
+                            <span className="rounded-full bg-slate-400/10 border border-slate-400/20 px-1.5 py-0 font-mono text-[7px] text-slate-500 uppercase tracking-widest">
+                              offline mode
+                            </span>
+                          )}
+                        </div>
                         <p>{m.text}</p>
                       </div>
                     </div>
@@ -137,18 +243,14 @@ export function AiTutorPage() {
                 )}
                 {loading && (
                   <div className="tutor-typing dark">
-                    <i />
-                    <i />
-                    <i /> TechTutor sedang berpikir…
+                    <i /><i /><i /> TechTutor sedang berpikir…
                   </div>
                 )}
               </div>
 
               <div className="ai-suggestions">
-                {SUGGESTIONS.map((s) => (
-                  <button key={s} onClick={() => void send(s)} type="button">
-                    {s}
-                  </button>
+                {SUGGESTIONS.slice(0, 4).map((s) => (
+                  <button key={s} onClick={() => void send(s)} type="button">{s}</button>
                 ))}
               </div>
 
@@ -158,10 +260,7 @@ export function AiTutorPage() {
                   <textarea
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === "Enter" && !e.shiftKey) {
-                        e.preventDefault();
-                        void send();
-                      }
+                      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); }
                     }}
                     placeholder="Tulis pertanyaanmu…"
                     rows={1}
@@ -177,9 +276,7 @@ export function AiTutorPage() {
           ) : (
             <div className="ai-scroll">
               <div className="tutor-welcome dark">
-                <span>
-                  <BookOpenText size={20} />
-                </span>
+                <span><BookOpenText size={20} /></span>
                 <h3>Cara bertanya yang efektif</h3>
                 <p>TechTutor AI memandu proses berpikir, bukan memberi jawaban jadi.</p>
               </div>
@@ -191,9 +288,41 @@ export function AiTutorPage() {
                 ))}
               </div>
               <div className="tutor-leading-note dark">
-                <Sparkles size={14} /> AI tidak memberi jawaban langsung sebelum kamu mencoba dulu — itu cara belajar troubleshooting
-                yang benar.
+                <Sparkles size={14} /> AI tidak memberi jawaban langsung sebelum kamu mencoba dulu.
               </div>
+
+              {/* Provider status panel */}
+              {providerStatus && (
+                <div className="m-4 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+                  <div className="mb-2 font-mono text-[9px] font-bold uppercase tracking-widest text-slate-500">
+                    Status Provider AI
+                  </div>
+                  <div className="space-y-1.5">
+                    {Object.entries(providerStatus.configured).map(([name, configured]) => {
+                      const meta = PROVIDER_META[name] ?? PROVIDER_META.mock;
+                      const rl   = providerStatus.rateLimited[name as keyof typeof providerStatus.rateLimited];
+                      return (
+                        <div key={name} className="flex items-center justify-between gap-2">
+                          <span className={cn("font-mono text-[10px] font-semibold", meta.color)}>{meta.label}</span>
+                          <span className={cn(
+                            "rounded-full px-2 py-0.5 font-mono text-[8px] font-bold",
+                            rl         ? "bg-rose-400/10 text-rose-400"
+                            : configured ? "bg-emerald-400/10 text-emerald-400"
+                            :              "bg-slate-400/10 text-slate-500"
+                          )}>
+                            {rl ? "rate-limited" : configured ? "aktif" : "belum dikonfigurasi"}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {activeProviders.length === 0 && (
+                    <p className="mt-2 font-mono text-[9px] leading-relaxed text-slate-500">
+                      Tambahkan GEMINI_API_KEY, GROQ_API_KEY, atau OPENROUTER_API_KEY di file <code>.env</code> backend untuk mengaktifkan LLM nyata.
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </section>
@@ -205,29 +334,48 @@ export function AiTutorPage() {
             <div className="context-empty-state">
               <Target size={15} /> Halaman saat ini: <strong>{location.pathname}</strong>
             </div>
-            <p>Aku tahu di halaman mana kamu berada sehingga jawabanku lebih relevan.</p>
+            <p>AI tahu di halaman mana kamu berada untuk jawaban yang lebih relevan.</p>
           </section>
 
           <section className="panel competency-card">
             <span className="kicker">CAPAIANMU</span>
             <div className="summary-stat-list compact">
               <div>
-                <span className="mini-icon blue">
-                  <Trophy size={16} />
-                </span>
+                <span className="mini-icon blue"><Trophy size={16} /></span>
                 <div>
                   <strong>Level {p.level}</strong>
                   <small>{p.totalXp} XP</small>
                 </div>
               </div>
               <div>
-                <span className="mini-icon green">
-                  <CheckCircle2 size={16} />
-                </span>
+                <span className="mini-icon green"><CheckCircle2 size={16} /></span>
                 <div>
                   <strong>{summary.successCases} kasus</strong>
                   <small>berhasil diselesaikan</small>
                 </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Provider info card */}
+          <section className="panel competency-card">
+            <span className="kicker">AI ENGINE</span>
+            <div className="mt-2 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] text-muted-foreground">Provider aktif</span>
+                <span className={cn("font-mono text-[10px] font-bold", activeMeta.color)}>
+                  {activeMeta.label}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] text-muted-foreground">Routing</span>
+                <span className="font-mono text-[10px] font-bold text-emerald-400">Auto-fallback</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] text-muted-foreground">Chain</span>
+                <span className="font-mono text-[9px] text-slate-500">
+                  Gemini → Groq → OpenRouter → Offline
+                </span>
               </div>
             </div>
           </section>
