@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" width="60" height="60">
+  <!-- Battery body -->
+  <circle cx="30" cy="30" r="27" fill="#c8a000" stroke="#806800" stroke-width="2"/>
+  <!-- Inner ring -->
+  <circle cx="30" cy="30" r="22" fill="#b89000" stroke="#806800" stroke-width="1"/>
+  <!-- Label -->
+  <text x="30" y="26" text-anchor="middle" fill="#fff" font-size="7" font-family="Arial" font-weight="bold">CR2032</text>
+  <text x="30" y="36" text-anchor="middle" fill="#fff" font-size="5" font-family="monospace">3V  210mAh</text>
+  <!-- Plus symbol -->
+  <text x="30" y="48" text-anchor="middle" fill="#806800" font-size="10" font-family="Arial" font-weight="bold">+</text>
+</svg>

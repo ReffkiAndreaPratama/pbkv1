@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 100" width="30" height="100">
+  <!-- PCB -->
+  <rect x="2" y="2" width="26" height="96" rx="2" fill="#1a3a1a" stroke="#2d6e2d" stroke-width="1.5"/>
+  <!-- Gold edge connector -->
+  <rect x="4" y="80" width="22" height="16" rx="1" fill="#c0a000"/>
+  <g stroke="#806800" stroke-width="0.5">
+    <line x1="7" y1="80" x2="7" y2="96"/>
+    <line x1="10" y1="80" x2="10" y2="96"/>
+    <line x1="13" y1="80" x2="13" y2="96"/>
+    <line x1="16" y1="80" x2="16" y2="96"/>
+    <line x1="19" y1="80" x2="19" y2="96"/>
+    <line x1="22" y1="80" x2="22" y2="96"/>
+    <line x1="25" y1="80" x2="25" y2="96"/>
+  </g>
+  <!-- RAM chips -->
+  <rect x="5" y="10" width="20" height="12" rx="1" fill="#111" stroke="#333"/>
+  <rect x="5" y="25" width="20" height="12" rx="1" fill="#111" stroke="#333"/>
+  <rect x="5" y="40" width="20" height="12" rx="1" fill="#111" stroke="#333"/>
+  <rect x="5" y="55" width="20" height="12" rx="1" fill="#111" stroke="#333"/>
+  <!-- Label -->
+  <text x="15" y="7" text-anchor="middle" fill="#4a9a4a" font-size="5" font-family="monospace">DDR4</text>
+</svg>

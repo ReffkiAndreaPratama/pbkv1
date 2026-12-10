@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { AlertCircle, Eye, EyeOff, Lock, LogIn, Mail, Sparkles } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, Lock, LogIn, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -8,7 +8,6 @@ import { flowTarget } from "@/lib/flow";
 import { AuthLayout, AuthHeading, AuthField } from "@/components/layout/auth-layout";
 
 const REMEMBER_KEY = "techtutor:remember-email";
-const DEMO = { email: "demo1@techtutor.app", password: "demo1234" };
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -40,14 +39,6 @@ export function LoginPage() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const fillDemo = () => {
-    setEmail(DEMO.email);
-    setPassword(DEMO.password);
-    setRemember(true);
-    setError(null);
-    toast.info("Akun demo terisi. Tekan Masuk untuk melanjutkan.");
   };
 
   return (
@@ -113,23 +104,6 @@ export function LoginPage() {
           </label>
           <span className="font-mono-tech text-[8.5px] uppercase tracking-[0.12em] text-slate-600">progres otomatis</span>
         </div>
-
-        <button
-          className="group flex w-full items-center gap-2.5 rounded-xl border border-emerald-300/25 bg-emerald-300/[0.07] px-3 py-2.5 text-left transition-colors hover:border-emerald-300/40 hover:bg-emerald-300/[0.12]"
-          onClick={fillDemo}
-          type="button"
-        >
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-400/15 text-emerald-300 ring-1 ring-emerald-300/25">
-            <Sparkles className="h-3.5 w-3.5" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[11px] font-bold text-emerald-200">Coba akun demo</span>
-            <span className="block font-mono-tech text-[9px] text-slate-500">demo1@techtutor.app · demo1234</span>
-          </span>
-          <span className="shrink-0 rounded-md bg-white/[0.06] px-2 py-1 font-mono-tech text-[8.5px] font-bold uppercase tracking-[0.12em] text-slate-300 transition-colors group-hover:bg-emerald-400 group-hover:text-slate-950">
-            Isi otomatis
-          </span>
-        </button>
 
         <button
           className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 text-[12.5px] font-bold text-slate-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"

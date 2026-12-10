@@ -1,23 +1,43 @@
+/**
+ * SimulationPage — game-style diagnostic mission.
+ *
+ * Tampilan sepenuhnya dark, bergaya terminal/cockpit:
+ *  - Full-screen dark canvas dengan grid background
+ *  - Node scenario tampil seperti briefing layar misi
+ *  - Pilihan bergaya "command menu" dengan nomor hotkey (1-4)
+ *  - Sinyal sistem real-time di panel kanan (seperti dashboard sensor)
+ *  - Feedback animasi — benar → hijau flash, salah → merah shake
+ *  - Hint panel bergaya log diagnostik
+ *  - Keyboard shortcut: 1-4 pilih opsi, H hint, Esc exit
+ */
 import { useEffect, useRef, useState, useCallback } from "react";
-import { useNavigate, useParams, Link } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import {
+  Activity,
+  AlertTriangle,
   ArrowLeft,
+  CheckCircle2,
+  ChevronRight,
   CircleCheck,
   CircleX,
+  Clock,
+  Cpu,
+  HelpCircle,
   Lightbulb,
   LogOut,
+  Radio,
   RotateCcw,
   Save,
+  ShieldAlert,
+  ShieldCheck,
   Star,
   Terminal,
   X,
+  Zap,
 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useLeaveGuard } from "@/lib/use-leave-guard";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import { NextStepsPanel } from "@/components/simulation/next-steps";
 import { cn, difficultyColor, difficultyLabel, formatTime } from "@/lib/utils";
 import type { SimNode, SimSubmitResponse, SimResult, CaseOption, SimDebriefStep, SimDebrief } from "@/lib/types";
@@ -36,56 +56,151 @@ interface AttemptLoad {
   signalState: Record<string, string | boolean | number>;
 }
 
+// ---- signal helpers ----
+function signalStatus(v: string | boolean | number): "ok" | "warn" | "crit" {
+  if (v === true || String(v).toLowerCase() === "ok" || String(v).toLowerCase() === "normal") return "ok";
+  if (/fail|error|dead|burnt|short|missing|bad|rusak|mati|kritis/i.test(String(v))) return "crit";
+  return "warn";
+}
+
+// ---- single option button ----
+function CommandOption({ option, index, disabled, lastFeedback, onPick }: {
+  option: CaseOption;
+  index: number;
+  disabled: boolean;
+  lastFeedback: { optionId: string; correct: boolean } | null;
+  onPick: () => void;
+}) {
+  const locked = option.available === false;
+  const wasPicked = lastFeedback?.optionId === option.optionId;
+  const correct  = wasPicked && lastFeedback?.correct;
+  const wrong    = wasPicked && !lastFeedback?.correct;
+
+  return (
+    <button
+      type="button"
+      disabled={disabled || locked}
+      onClick={onPick}
+      className={cn(
+        "group relative flex w-full items-start gap-3 overflow-hidden rounded-xl border px-4 py-3.5 text-left",
+        "transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400",
+        correct  && "border-emerald-400/60 bg-emerald-400/10 animate-[pulse_0.4s_ease-in-out]",
+        wrong    && "border-rose-400/60 bg-rose-400/10 animate-[shake_0.3s_ease-in-out]",
+        locked   && "cursor-not-allowed border-white/5 bg-white/[0.02] opacity-50",
+        !wasPicked && !locked && !disabled
+                 && "border-white/10 bg-white/[0.04] hover:border-emerald-400/40 hover:bg-emerald-400/5 hover:shadow-[0_0_0_1px_rgba(52,211,153,0.15),0_8px_24px_rgba(0,0,0,0.3)]",
+        disabled && !wasPicked && "opacity-60 cursor-not-allowed"
+      )}
+    >
+      {/* hotkey badge */}
+      <span className={cn(
+        "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border font-mono text-[12px] font-bold transition-all",
+        correct  ? "border-emerald-400 bg-emerald-400 text-slate-950"
+        : wrong  ? "border-rose-400 bg-rose-400 text-white"
+        : locked ? "border-white/10 bg-white/5 text-white/20"
+        : "border-white/15 bg-white/5 text-slate-300 group-hover:border-emerald-400/60 group-hover:bg-emerald-400/10 group-hover:text-emerald-300"
+      )}>
+        {index + 1}
+      </span>
+
+      <div className="min-w-0 flex-1">
+        <p className={cn(
+          "text-[13.5px] font-semibold leading-snug",
+          correct ? "text-emerald-200" : wrong ? "text-rose-200" : locked ? "text-white/25" : "text-slate-100"
+        )}>
+          {option.label}
+        </p>
+        {locked && (
+          <p className="mt-0.5 font-mono text-[9px] uppercase tracking-widest text-white/20">
+            Terkunci — kondisi sinyal belum terpenuhi
+          </p>
+        )}
+      </div>
+
+      {/* result icon */}
+      {correct && <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />}
+      {wrong   && <CircleX    className="mt-0.5 h-5 w-5 shrink-0 text-rose-400" />}
+
+      {/* hover arrow */}
+      {!wasPicked && !locked && (
+        <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-slate-600 opacity-0 transition-opacity group-hover:opacity-100" />
+      )}
+    </button>
+  );
+}
+
+// ---- signal panel row ----
+function SignalRow({ k, v }: { k: string; v: string | boolean | number }) {
+  const st = signalStatus(v);
+  return (
+    <div className="flex items-center gap-2 rounded-lg border border-white/5 bg-white/[0.03] px-2.5 py-1.5">
+      <span className={cn(
+        "h-1.5 w-1.5 shrink-0 rounded-full",
+        st === "ok"   && "bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.9)]",
+        st === "warn" && "bg-amber-400  shadow-[0_0_6px_rgba(251,191,36,0.9)]",
+        st === "crit" && "bg-rose-400   shadow-[0_0_6px_rgba(248,113,113,0.9)] animate-pulse",
+      )} />
+      <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-slate-400">{k}</span>
+      <span className={cn(
+        "shrink-0 font-mono text-[10px] font-bold",
+        st === "ok"   && "text-emerald-300",
+        st === "warn" && "text-amber-300",
+        st === "crit" && "text-rose-300",
+      )}>
+        {String(v)}
+      </span>
+    </div>
+  );
+}
+
+// ==================================================================
 export function SimulationPage() {
   const { attemptId } = useParams();
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const [node, setNode] = useState<SimNode | null>(null);
-  const [signals, setSignals] = useState<Record<string, string | boolean | number>>({});
-  const [feedback, setFeedback] = useState<{ text: string; correct: boolean } | null>(null);
+  const [loading, setLoading]     = useState(true);
+  const [error, setError]         = useState<string | null>(null);
+  const [node, setNode]           = useState<SimNode | null>(null);
+  const [signals, setSignals]     = useState<Record<string, string | boolean | number>>({});
+  const [lastFeedback, setLastFeedback] = useState<{ optionId: string; correct: boolean; text: string | null } | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [hinting, setHinting] = useState(false);
-  const [hint, setHint] = useState<{ level: number; text: string; fullAnswer: boolean } | null>(null);
-  const [result, setResult] = useState<{ success: boolean; score: SimResult; xpGained: number; debrief?: SimDebriefStep[] } | null>(null);
+  const [hinting, setHinting]     = useState(false);
+  const [hint, setHint]           = useState<{ level: number; text: string; fullAnswer: boolean } | null>(null);
+  const [result, setResult]       = useState<{ success: boolean; score: SimResult; xpGained: number; debrief?: SimDebriefStep[] } | null>(null);
   const [completed, setCompleted] = useState<SimDebrief | null>(null);
-  const [elapsed, setElapsed] = useState(0);
+  const [elapsed, setElapsed]     = useState(0);
   const [hintCount, setHintCount] = useState(0);
   const [wrongCount, setWrongCount] = useState(0);
-  const [moves, setMoves] = useState(0);
-  const [timeline, setTimeline] = useState<SimDebriefStep[]>([]);
-  const [caseTitle, setCaseTitle] = useState("Simulasi Kasus");
-  const [caseId, setCaseId] = useState<string | null>(null);
+  const [moves, setMoves]         = useState(0);
+  const [timeline, setTimeline]   = useState<SimDebriefStep[]>([]);
+  const [caseTitle, setCaseTitle] = useState("Simulasi Misi");
+  const [caseId, setCaseId]       = useState<string | null>(null);
   const [targetSteps, setTargetSteps] = useState<number | null>(null);
   const [expectedTimeSec, setExpectedTimeSec] = useState<number | null>(null);
-  const [exitOpen, setExitOpen] = useState(false);
-  const [leaving, setLeaving] = useState(false);
+  const [exitOpen, setExitOpen]   = useState(false);
+  const [leaving, setLeaving]     = useState(false);
+  const timerStart = useRef<number>(Date.now());
 
   useLeaveGuard(!loading && result === null && completed === null);
 
-  const timerStart = useRef<number>(Date.now());
+  // clear feedback after 1.5s
+  useEffect(() => {
+    if (!lastFeedback) return;
+    const t = setTimeout(() => setLastFeedback(null), 1500);
+    return () => clearTimeout(t);
+  }, [lastFeedback]);
 
-  // Load attempt
+  // Load
   const load = useCallback(async () => {
     setLoading(true);
-    setCompleted(null);
-    setResult(null);
-    setHint(null);
-    setFeedback(null);
-    setTimeline([]);
-    setMoves(0);
-    setWrongCount(0);
-    setHintCount(0);
-    setExitOpen(false);
+    setCompleted(null); setResult(null); setHint(null);
+    setLastFeedback(null); setTimeline([]); setMoves(0); setWrongCount(0); setHintCount(0);
     try {
       const res = await api.get<AttemptLoad>(`/api/simulation/${attemptId}`);
       if (res.status !== "IN_PROGRESS" || !res.currentNode) {
-        // Misi sudah selesai/ditinggalkan: tampilkan debrief, bukan lempar ke daftar.
         const debrief = await api.get<SimDebrief>(`/api/simulation/${attemptId}/debrief`);
         setCompleted(debrief);
         setCaseId(debrief.caseId);
-        setCaseTitle(debrief.caseTitle ?? "Simulasi Kasus");
+        setCaseTitle(debrief.caseTitle ?? "Simulasi Misi");
         setTargetSteps(debrief.targetSteps ?? null);
         setExpectedTimeSec(debrief.expectedTimeSec ?? null);
         return;
@@ -93,7 +208,7 @@ export function SimulationPage() {
       setNode(res.currentNode);
       setSignals(res.signalState ?? {});
       setCaseId(res.caseId ?? null);
-      setCaseTitle(res.caseTitle ?? "Simulasi Kasus");
+      setCaseTitle(res.caseTitle ?? "Simulasi Misi");
       setTargetSteps(res.targetSteps ?? null);
       setExpectedTimeSec(res.expectedTimeSec ?? null);
       setMoves(res.totalMoves ?? 0);
@@ -111,25 +226,33 @@ export function SimulationPage() {
 
   useEffect(() => { void load(); }, [load]);
 
+  // Timer
   useEffect(() => {
     if (loading || result || completed) return;
     const t = setInterval(() => setElapsed(Math.floor((Date.now() - timerStart.current) / 1000)), 1000);
     return () => clearInterval(t);
   }, [loading, result, completed]);
 
+  // Keyboard shortcuts
   useEffect(() => {
-    if (!exitOpen) return;
+    if (!node?.options || submitting || result || completed) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setExitOpen(false);
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.key === "Escape") { setExitOpen(true); return; }
+      if (e.key.toLowerCase() === "h" && !hinting && hintCount < 4) { void requestHint(); return; }
+      const i = parseInt(e.key) - 1;
+      if (i >= 0 && i < (node.options?.length ?? 0)) {
+        const opt = node.options![i];
+        if (opt && opt.available !== false) void submit(opt.optionId);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [exitOpen]);
+  }, [node, submitting, result, completed, hintCount, hinting]);
 
   const submit = async (optionId: string) => {
     if (submitting || !node?.options) return;
     setSubmitting(true);
-    setFeedback(null);
     setHint(null);
     try {
       const chosen = node.options.find((o) => o.optionId === optionId);
@@ -150,22 +273,15 @@ export function SimulationPage() {
       };
       setMoves((m) => m + 1);
       if (!wasCorrect) setWrongCount((c) => c + 1);
+      setLastFeedback({ optionId, correct: wasCorrect, text: res.feedbackText ?? null });
 
       if (!res.terminal && res.nextNode) {
-        setTimeline((prev) => [...prev, step]);
+        setTimeline((p) => [...p, step]);
         setNode(res.nextNode);
         setSignals(res.signalState ?? {});
-        setFeedback(res.feedbackText ? { text: res.feedbackText, correct: wasCorrect } : null);
       } else {
-        // terminal
-        setTimeline((prev) => [...prev, step]);
-        setResult({
-          success: !!res.success,
-          score: res.score!,
-          xpGained: res.xpGained ?? 0,
-          debrief: res.debrief ?? [...timeline, step],
-        });
-        setFeedback(res.feedbackText ? { text: res.feedbackText, correct: wasCorrect } : null);
+        setTimeline((p) => [...p, step]);
+        setResult({ success: !!res.success, score: res.score!, xpGained: res.xpGained ?? 0, debrief: res.debrief ?? [...timeline, step] });
       }
     } catch (e: any) {
       toast.error(e.message || "Pilihan tidak valid.");
@@ -199,31 +315,13 @@ export function SimulationPage() {
     }
   };
 
-  /** Keluar tanpa menutup misi: seluruh langkah sudah tersimpan di server. */
-  const saveAndExit = () => {
-    setExitOpen(false);
-    navigate("/cases");
-  };
+  const saveAndExit = () => { setExitOpen(false); navigate("/cases"); };
 
   const startFresh = async () => {
-    if (!caseId) {
-      navigate("/cases");
-      return;
-    }
+    if (!caseId) { navigate("/cases"); return; }
     setLoading(true);
     try {
       const res = await api.post<{ attemptId: string }>(`/api/cases/${caseId}/start`, { fresh: true });
-      setNode(null);
-      setResult(null);
-      setCompleted(null);
-      setHint(null);
-      setFeedback(null);
-      setMoves(0);
-      setWrongCount(0);
-      setHintCount(0);
-      setTimeline([]);
-      setElapsed(0);
-      timerStart.current = Date.now();
       navigate(`/simulation/${res.attemptId}`);
     } catch (e: any) {
       toast.error(e.message || "Gagal memulai misi baru.");
@@ -231,33 +329,32 @@ export function SimulationPage() {
     }
   };
 
-  const restart = () => {
-    void startFresh();
-  };
-
-  if (loading) return <div className="flex min-h-[60vh] items-center justify-center"><LoaderText /></div>;
-  if (error)
-    return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4">
-        <p className="text-sm font-medium text-destructive">{error}</p>
-        <Button variant="outline" asChild><Link to="/cases">Kembali ke kasus</Link></Button>
+  // ---- loading / error ----
+  if (loading) return (
+    <div className="fixed inset-0 flex items-center justify-center bg-[#060c18]">
+      <div className="flex flex-col items-center gap-4">
+        <div className="relative h-16 w-16">
+          <span className="absolute inset-0 animate-ping rounded-full bg-emerald-400/20" />
+          <span className="absolute inset-2 animate-spin rounded-full border-2 border-transparent border-t-emerald-400" />
+          <Cpu className="absolute inset-4 h-8 w-8 text-emerald-400" />
+        </div>
+        <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-emerald-400/70">Memuat misi…</span>
       </div>
-    );
+    </div>
+  );
 
-  if (completed) {
-    return <CompletedDebrief data={completed} onRestart={restart} onExit={() => navigate("/cases")} />;
-  }
-  if (!node) return null;
+  if (error) return (
+    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4">
+      <AlertTriangle className="h-10 w-10 text-rose-400" />
+      <p className="text-sm font-medium text-rose-400">{error}</p>
+      <button type="button" onClick={() => navigate("/cases")} className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-white/10">
+        Kembali ke Kasus
+      </button>
+    </div>
+  );
 
-  const signalEntries = Object.entries(signals);
-  const riskySignals = signalEntries.filter(
-    ([, v]) => v === false || /fail|error|dead|burnt|short|missing|bad|off|rusak/i.test(String(v))
-  ).length;
-  const risk = signalEntries.length ? Math.round((riskySignals / signalEntries.length) * 100) : 0;
-  const riskLabel = !signalEntries.length ? "BELUM ADA DATA" : risk >= 60 ? "KRITIS" : risk >= 30 ? "WASPADA" : "STABIL";
-  const riskTone = !signalEntries.length ? "text-slate-300" : risk >= 60 ? "text-rose-300" : risk >= 30 ? "text-amber-300" : "text-emerald-300";
+  if (completed) return <CompletedDebrief data={completed} onRestart={() => void startFresh()} onExit={() => navigate("/cases")} />;
 
-  // Terminal result screen
   if (result) return (
     <ResultScreen
       result={result}
@@ -266,291 +363,302 @@ export function SimulationPage() {
       elapsed={elapsed}
       targetSteps={targetSteps}
       expectedTimeSec={expectedTimeSec}
-      onRestart={restart}
+      onRestart={() => void startFresh()}
       onExit={() => navigate("/cases")}
     />
   );
 
+  if (!node) return null;
+
+  // ---- signal analysis ----
+  const signalEntries = Object.entries(signals);
+  const riskyCount = signalEntries.filter(([, v]) => signalStatus(v) !== "ok").length;
+  const risk = signalEntries.length ? Math.round((riskyCount / signalEntries.length) * 100) : 0;
+  const riskLabel = !signalEntries.length ? "NO DATA" : risk >= 60 ? "KRITIS" : risk >= 30 ? "WASPADA" : "STABIL";
+  const riskColor = !signalEntries.length ? "text-slate-500" : risk >= 60 ? "text-rose-400" : risk >= 30 ? "text-amber-400" : "text-emerald-400";
+  const accuracy = moves ? Math.round(((moves - wrongCount) / moves) * 100) : 100;
+
   return (
-    <div className="animate-fade-in">
-      {/* Mission HUD */}
-      <div className="mb-4">
-        <div className="mb-3 flex items-center justify-between">
-          <Button variant="ghost" size="sm" onClick={() => setExitOpen(true)}>
-            <ArrowLeft className="h-4 w-4" /> Keluar
-          </Button>
-          <span className="flex items-center gap-1.5 font-mono-tech text-[10px] font-bold tracking-widest text-emerald-600">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" aria-hidden /> SIMULASI BERJALAN
+    // Full-screen dark game canvas
+    <div className="-mx-[14px] -mb-[92px] -mt-[18px] min-h-screen bg-[#060c18] px-3 pb-24 pt-3 text-slate-100 sm:-mx-[18px] sm:px-4 lg:-mx-[34px] lg:-mb-[56px] lg:px-5 lg:pt-4">
+      {/* bg grid */}
+      <div
+        className="pointer-events-none fixed inset-0 -z-10"
+        style={{
+          background: "radial-gradient(ellipse 80% 50% at 50% -20%, rgba(16,185,129,0.08), transparent)",
+          backgroundImage: "linear-gradient(rgba(16,185,129,0.03) 1px,transparent 1px), linear-gradient(90deg,rgba(16,185,129,0.03) 1px,transparent 1px)",
+          backgroundSize: "auto, 40px 40px, 40px 40px",
+        }}
+        aria-hidden
+      />
+
+      {/* ============ TOP HUD ============ */}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/8 bg-[#0a1420]/90 px-3 py-2.5 backdrop-blur-sm">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setExitOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 font-mono text-[9px] font-bold uppercase tracking-widest text-slate-400 transition-colors hover:border-white/20 hover:text-white"
+          >
+            <ArrowLeft className="h-3 w-3" /> Keluar
+          </button>
+          <div className="hidden h-5 w-px bg-white/10 sm:block" aria-hidden />
+          <span className="hidden items-center gap-1.5 font-mono text-[9px] font-bold uppercase tracking-widest text-slate-500 sm:inline-flex">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" /> SIMULASI BERJALAN
           </span>
         </div>
-        <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 text-white shadow-lift">
-          <div className="flex items-center justify-between gap-3 border-b border-white/10 bg-slate-950/50 px-4 py-2.5">
-            <span className="flex items-center gap-2 font-mono-tech text-[10px] font-bold tracking-[0.2em] text-sky-300">
-              <Terminal className="h-3.5 w-3.5" /> MISI
-            </span>
-            <span className="truncate font-mono-tech text-sm font-bold">{caseTitle}</span>
-            <span className="shrink-0 font-mono-tech text-[10px] text-slate-400">{node.type === "ACTION" ? "AKSI" : "DIAGNOSIS"}</span>
-          </div>
-          <div className="grid grid-cols-5 divide-x divide-white/10 text-center">
-            <HudCell label="Langkah" value={targetSteps ? `${moves}/${targetSteps}` : String(moves)} />
-            <HudCell label="Time" value={formatTime(elapsed)} />
-            <HudCell label="Sinyal" value={String(signalEntries.length)} />
-            <div className="px-2 py-2.5">
-              <div className="text-[9px] font-bold uppercase tracking-widest text-slate-500">Risiko</div>
-              <div className={cn("mt-0.5 font-mono-tech text-sm font-extrabold", riskTone)}>{risk}%</div>
-            </div>
-            <HudCell label="Hint" value={`${hintCount}/4`} />
-          </div>
+
+        <span className="max-w-xs truncate text-center font-mono text-[10px] font-bold text-emerald-300">{caseTitle}</span>
+
+        <div className="flex items-center gap-3 font-mono text-[10px] font-bold text-slate-400">
+          <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {formatTime(elapsed)}</span>
+          <span className="flex items-center gap-1"><Zap className="h-3 w-3 text-amber-400" /> {moves}{targetSteps ? `/${targetSteps}` : ""}</span>
+          <span className={cn("flex items-center gap-1", accuracy >= 80 ? "text-emerald-400" : accuracy >= 60 ? "text-amber-400" : "text-rose-400")}>
+            <Activity className="h-3 w-3" /> {accuracy}%
+          </span>
+          <button
+            type="button"
+            onClick={() => void requestHint()}
+            disabled={hinting || hintCount >= 4}
+            title="Minta hint (H)"
+            className={cn(
+              "flex items-center gap-1 rounded-lg border px-2 py-1 transition-colors",
+              hintCount >= 4
+                ? "border-white/5 bg-white/[0.02] text-white/20"
+                : "border-amber-400/30 bg-amber-400/8 text-amber-400 hover:bg-amber-400/15"
+            )}
+          >
+            <Lightbulb className="h-3 w-3" /> {hintCount}/4
+          </button>
         </div>
       </div>
 
-      {exitOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
-          <div className="animate-fade-in-up w-full max-w-md overflow-hidden rounded-2xl border border-border bg-card shadow-lift">
-            <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
-              <div>
-                <div className="font-mono-tech text-[9.5px] font-bold uppercase tracking-[0.18em] text-amber-600">
-                  Keluar dari misi
-                </div>
-                <h2 className="mt-0.5 font-display text-lg font-extrabold">Simpan progresmu?</h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setExitOpen(false)}
-                className="rounded-lg p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                aria-label="Tutup"
-              >
-                <X className="h-4 w-4" />
-              </button>
+      {/* ============ MAIN GRID ============ */}
+      <div className="grid gap-3 lg:grid-cols-[1fr_280px]">
+
+        {/* ---- LEFT: scenario + options ---- */}
+        <div className="space-y-3">
+
+          {/* Scenario card */}
+          <div className="relative overflow-hidden rounded-2xl border border-white/8 bg-[#0a1420]/80 backdrop-blur-sm">
+            {/* top accent */}
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/50 to-transparent" aria-hidden />
+
+            <div className="flex items-center gap-2 border-b border-white/8 px-4 py-2.5">
+              <span className={cn(
+                "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest",
+                node.type === "ACTION"
+                  ? "border-amber-400/30 bg-amber-400/8 text-amber-300"
+                  : "border-sky-400/30 bg-sky-400/8 text-sky-300"
+              )}>
+                <Terminal className="h-3 w-3" />
+                {node.type === "ACTION" ? "Tindakan" : "Diagnosis"}
+              </span>
+              <span className="ml-auto font-mono text-[8px] uppercase tracking-[0.2em] text-slate-600">
+                step {moves + 1}
+              </span>
             </div>
 
-            <div className="space-y-2 px-5 py-4">
-              <p className="text-[12px] leading-relaxed text-muted-foreground">
-                Semua langkah dan sinyal sudah tersimpan otomatis. Kamu bisa melanjutkan misi ini kapan saja dari
-                halaman Kasus tanpa kehilangan progres.
-              </p>
-              <button
-                type="button"
-                onClick={saveAndExit}
-                disabled={leaving}
-                className="flex w-full items-center gap-3 rounded-xl border border-emerald-300/60 bg-emerald-50 p-3 text-left transition-colors hover:border-emerald-400 hover:bg-emerald-100 disabled:opacity-60"
-              >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500 text-white">
-                  <Save className="h-4 w-4" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-[12.5px] font-bold text-emerald-900">Simpan &amp; keluar</span>
-                  <span className="block text-[10.5px] text-emerald-800">
-                    Misi tetap berjalan dan bisa dilanjutkan nanti.
-                  </span>
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => void abandon()}
-                disabled={leaving}
-                className="flex w-full items-center gap-3 rounded-xl border border-rose-200 bg-rose-50/70 p-3 text-left transition-colors hover:border-rose-300 hover:bg-rose-50 disabled:opacity-60"
-              >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-500 text-white">
-                  <LogOut className="h-4 w-4" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-[12.5px] font-bold text-rose-900">Tinggalkan misi</span>
-                  <span className="block text-[10.5px] text-rose-800">
-                    Akhiri misi ini dengan skor 0. Riwayatnya tetap tersimpan.
-                  </span>
-                </span>
-              </button>
-            </div>
-
-            <div className="flex justify-end border-t border-border bg-muted/30 px-5 py-3">
-              <Button variant="ghost" size="sm" onClick={() => setExitOpen(false)} disabled={leaving}>
-                Batal
-              </Button>
+            <div className="p-5 sm:p-6">
+              <h2 className="font-display text-lg font-extrabold leading-snug text-white sm:text-xl">
+                {node.text}
+              </h2>
+              {node.detail && (
+                <p className="mt-2.5 text-[13px] leading-relaxed text-slate-300">{node.detail}</p>
+              )}
             </div>
           </div>
-        </div>
-      )}
-
-      <div className="grid gap-5 lg:grid-cols-3">
-        <div className="space-y-5 lg:col-span-2">
-          {/* Node content */}
-          <Card>
-            <CardContent className="p-5">
-              <div className="mb-4 flex items-center gap-2">
-                <Terminal className="h-4 w-4 text-primary" />
-                <span className="font-mono-tech text-xs font-bold uppercase tracking-widest text-primary">Mode: {node.type === "ACTION" ? "Tindakan" : "Diagnosis"}</span>
-              </div>
-              <h2 className="font-display text-lg font-bold leading-snug">{node.text}</h2>
-              {node.detail && <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-foreground/80">{node.detail}</p>}
-            </CardContent>
-          </Card>
 
           {/* Options */}
-          <div className="space-y-2.5">
-            <div className="mb-1 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Pilih langkahmu</div>
-            {(node.options ?? []).map((o) => <OptionCard key={o.optionId} option={o} disabled={submitting} onPick={() => void submit(o.optionId)} />)}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between px-1">
+              <span className="font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500">
+                Pilih tindakanmu
+              </span>
+              <span className="font-mono text-[8px] text-slate-600">tekan 1–{(node.options?.length ?? 0)} atau klik</span>
+            </div>
+
+            {(node.options ?? []).map((o, i) => (
+              <CommandOption
+                key={o.optionId}
+                option={o}
+                index={i}
+                disabled={submitting}
+                lastFeedback={lastFeedback ? { optionId: lastFeedback.optionId, correct: lastFeedback.correct } : null}
+                onPick={() => void submit(o.optionId)}
+              />
+            ))}
+
             {(node.options ?? []).length === 0 && (
-              <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">Tidak ada opsi — lanjutkan ke langkah berikutnya.</p>
+              <div className="rounded-xl border border-white/8 bg-white/[0.03] p-4 text-center font-mono text-[11px] text-slate-500">
+                Tidak ada opsi tersedia — lanjutkan ke langkah berikutnya.
+              </div>
             )}
           </div>
 
-          {/* Hint */}
-          <div className="flex items-center justify-between rounded-2xl border border-amber-300/40 bg-amber-50/70 p-3">
-            <div className="flex items-center gap-2 text-sm">
-              <Lightbulb className="h-4 w-4 text-amber-500" />
-              <span className="text-amber-800">Buntu? Hint bertahap — setiap hint menurunkan skor akhir.</span>
+          {/* Feedback bar */}
+          {lastFeedback?.text && (
+            <div className={cn(
+              "flex items-start gap-3 rounded-xl border p-3.5 text-[12.5px] leading-relaxed",
+              lastFeedback.correct
+                ? "border-emerald-400/25 bg-emerald-400/8 text-emerald-200"
+                : "border-rose-400/25 bg-rose-400/8 text-rose-200"
+            )}>
+              {lastFeedback.correct
+                ? <CircleCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                : <CircleX    className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+              }
+              <div>
+                <span className={cn("mr-1.5 font-mono text-[9px] font-bold uppercase tracking-widest", lastFeedback.correct ? "text-emerald-400/70" : "text-rose-400/70")}>
+                  {lastFeedback.correct ? "sinyal membaik ·" : "sinyal memburuk ·"}
+                </span>
+                {lastFeedback.text}
+              </div>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              className="border-amber-300 text-amber-700 hover:bg-amber-100"
-              onClick={() => void requestHint()}
-              disabled={hinting || hintCount >= 4}
-            >
-              💡 {hintCount >= 4 ? "Hint habis" : "Petunjuk"}
-            </Button>
+          )}
+
+          {/* Hint display */}
+          {hint && (
+            <div className="rounded-xl border border-amber-400/20 bg-amber-400/5 p-4">
+              <div className="mb-2 flex items-center gap-2">
+                <Lightbulb className="h-3.5 w-3.5 text-amber-400" />
+                <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-amber-400">
+                  Hint Level {hint.level}/4{hint.fullAnswer && " · Jawaban Ditampilkan"}
+                </span>
+              </div>
+              <p className="text-[12.5px] leading-relaxed text-amber-100/80">{hint.text}</p>
+            </div>
+          )}
+        </div>
+
+        {/* ---- RIGHT: signals + telemetry ---- */}
+        <div className="space-y-3 lg:sticky lg:top-20 lg:self-start">
+          {/* Risk indicator */}
+          <div className="rounded-2xl border border-white/8 bg-[#0a1420]/80 p-4 backdrop-blur-sm">
+            <div className="mb-3 flex items-center justify-between">
+              <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-slate-500">Status Sistem</span>
+              <span className={cn("flex items-center gap-1 font-mono text-[9px] font-bold", riskColor)}>
+                {risk >= 60 ? <ShieldAlert className="h-3 w-3" /> : risk >= 30 ? <AlertTriangle className="h-3 w-3" /> : <ShieldCheck className="h-3 w-3" />}
+                {riskLabel}
+              </span>
+            </div>
+            <div className="mb-2 h-2 overflow-hidden rounded-full bg-white/8">
+              <div
+                className={cn(
+                  "h-full rounded-full transition-all duration-700",
+                  risk >= 60 ? "bg-rose-400" : risk >= 30 ? "bg-amber-400" : "bg-emerald-400"
+                )}
+                style={{ width: `${signalEntries.length ? Math.max(3, risk) : 3}%` }}
+              />
+            </div>
+            {signalEntries.length === 0 ? (
+              <p className="font-mono text-[10px] text-slate-600">Belum ada sinyal terpantau.</p>
+            ) : (
+              <div className="space-y-1.5 max-h-56 overflow-y-auto">
+                {signalEntries.map(([k, v]) => (
+                  <SignalRow key={k} k={k} v={v} />
+                ))}
+              </div>
+            )}
           </div>
 
-          {hint && (
-            <div className="animate-fade-in rounded-2xl border border-primary/25 bg-primary/5 p-4">
-              <div className="mb-1 flex items-center gap-2">
-                <Badge variant="secondary" className="text-[10px]">Hint level {hint.level}/4</Badge>
-                {hint.fullAnswer && <Badge variant="warning" className="text-[10px]">Jawaban ditampilkan</Badge>}
-              </div>
-              <p className="text-sm leading-relaxed">{hint.text}</p>
+          {/* Telemetry */}
+          <div className="rounded-2xl border border-white/8 bg-[#0a1420]/80 p-4 backdrop-blur-sm">
+            <div className="mb-3 font-mono text-[9px] font-bold uppercase tracking-widest text-slate-500">Telemetri Misi</div>
+            <div className="space-y-2.5">
+              {[
+                { label: "Langkah", value: `${moves}${targetSteps ? ` / ${targetSteps}` : ""}`, color: "text-white" },
+                { label: "Akurasi", value: `${accuracy}%`, color: accuracy >= 80 ? "text-emerald-400" : accuracy >= 60 ? "text-amber-400" : "text-rose-400" },
+                { label: "Hint dipakai", value: `${hintCount}/4`, color: hintCount === 0 ? "text-emerald-400" : "text-amber-400" },
+                { label: "Waktu", value: `${formatTime(elapsed)}${expectedTimeSec ? ` / ${formatTime(expectedTimeSec)}` : ""}`, color: "text-sky-300" },
+              ].map((row) => (
+                <div key={row.label} className="flex items-center justify-between">
+                  <span className="font-mono text-[10.5px] text-slate-500">{row.label}</span>
+                  <span className={cn("font-mono text-[10.5px] font-bold", row.color)}>{row.value}</span>
+                </div>
+              ))}
             </div>
-          )}
+            <p className="mt-3 font-mono text-[9px] leading-relaxed text-slate-600">
+              Skor = akurasi × efisiensi × waktu − penalti hint
+            </p>
+          </div>
 
-          {feedback && (
-            <div className={cn("animate-fade-in flex items-start gap-2 rounded-2xl border p-4 text-sm",
-              feedback.correct ? "border-emerald-300/40 bg-emerald-50 text-emerald-800" : "border-rose-300/40 bg-rose-50 text-rose-800")}>
-              {feedback.correct ? <CircleCheck className="mt-0.5 h-4 w-4 shrink-0" /> : <CircleX className="mt-0.5 h-4 w-4 shrink-0" />}
-              <div>
-                <div className="text-[9.5px] font-bold uppercase tracking-[0.14em] opacity-70">
-                  Konsekuensi · {feedback.correct ? "sinyal membaik" : "sinyal memburuk"}
-                </div>
-                <span>{feedback.text}</span>
-              </div>
+          {/* Keyboard shortcuts */}
+          <div className="rounded-xl border border-white/5 bg-white/[0.02] p-3">
+            <div className="mb-2 font-mono text-[8px] font-bold uppercase tracking-widest text-slate-600">Pintasan keyboard</div>
+            <div className="space-y-1 font-mono text-[9px] text-slate-600">
+              <div className="flex justify-between"><span>1 – {node.options?.length ?? 4}</span><span>Pilih opsi</span></div>
+              <div className="flex justify-between"><span>H</span><span>Minta hint</span></div>
+              <div className="flex justify-between"><span>Esc</span><span>Keluar</span></div>
             </div>
-          )}
-        </div>
-
-        {/* Side panel: signals */}
-        <div className="space-y-4">
-          <Card>
-            <CardContent className="p-4">
-              <div className="mb-3 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Status Sistem</div>
-              <div className="mb-3">
-                <div className="flex items-center justify-between text-[9.5px] font-semibold text-muted-foreground">
-                  <span>Risiko sistem</span>
-                  <span className={cn("font-mono-tech font-bold", risk >= 60 ? "text-rose-600" : risk >= 30 ? "text-amber-600" : "text-emerald-600")}>
-                    {riskLabel}
-                  </span>
-                </div>
-                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
-                  <div
-                    className={cn("h-full rounded-full transition-all", risk >= 60 ? "bg-rose-500" : risk >= 30 ? "bg-amber-400" : "bg-emerald-500")}
-                    style={{ width: `${signalEntries.length ? Math.max(3, risk) : 3}%` }}
-                  />
-                </div>
-              </div>
-              {Object.keys(signals).length === 0 ? (
-                <p className="text-xs text-muted-foreground">Belum ada sinyal terpantau.</p>
-              ) : (
-                <div className="space-y-1.5">
-                  {Object.entries(signals).map(([k, v]) => (
-                    <div key={k} className="flex items-center justify-between rounded-lg bg-muted px-2.5 py-1.5 font-mono-tech text-xs">
-                      <span className="text-muted-foreground">{k}</span>
-                      <span className={cn("font-bold", String(v).toLowerCase() === "ok" || v === true ? "text-emerald-600" : "text-amber-600")}>{String(v)}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-4">
-              <div className="mb-3 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Telemetri Misi</div>
-              <div className="space-y-2 text-sm">
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Langkah diambil</span>
-                  <span className="font-mono-tech font-bold">
-                    {moves}
-                    {targetSteps ? <span className="text-muted-foreground">/{targetSteps}</span> : null}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Akurasi langkah</span>
-                  <span className={cn("font-mono-tech font-bold", moves && wrongCount / moves > 0.4 ? "text-rose-600" : "text-emerald-600")}>
-                    {moves ? Math.round((1 - wrongCount / moves) * 100) : 100}%
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Hint dipakai</span>
-                  <span className="font-mono-tech font-bold">{hintCount}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Waktu</span>
-                  <span className="font-mono-tech font-bold">
-                    {formatTime(elapsed)}
-                    {expectedTimeSec ? <span className="text-muted-foreground"> / {formatTime(expectedTimeSec)}</span> : null}
-                  </span>
-                </div>
-              </div>
-              <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-                Skor akhir dihitung dari akurasi, efisiensi langkah, waktu, dan penalti hint (skor dasar 50).
-              </p>
-            </CardContent>
-          </Card>
+          </div>
         </div>
       </div>
+
+      {/* ============ EXIT MODAL ============ */}
+      {exitOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md overflow-hidden rounded-2xl border border-white/10 bg-[#0a1420] text-white shadow-2xl">
+            <div className="flex items-start justify-between gap-3 border-b border-white/10 px-5 py-4">
+              <div>
+                <div className="font-mono text-[9px] font-bold uppercase tracking-widest text-amber-400">Keluar dari misi</div>
+                <h2 className="mt-0.5 font-display text-lg font-extrabold">Simpan progresmu?</h2>
+              </div>
+              <button type="button" onClick={() => setExitOpen(false)} className="rounded-lg p-1 text-slate-400 hover:text-white">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-2 p-5">
+              <p className="text-[12px] text-slate-400">
+                Semua langkah tersimpan otomatis. Lanjutkan kapan saja dari halaman Kasus.
+              </p>
+              <button type="button" onClick={saveAndExit} disabled={leaving}
+                className="flex w-full items-center gap-3 rounded-xl border border-emerald-400/25 bg-emerald-400/8 p-3 transition-colors hover:bg-emerald-400/15 disabled:opacity-60">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500 text-slate-950"><Save className="h-4 w-4" /></span>
+                <span>
+                  <span className="block text-[12.5px] font-bold">Simpan &amp; keluar</span>
+                  <span className="block text-[10.5px] text-slate-400">Misi bisa dilanjutkan nanti.</span>
+                </span>
+              </button>
+              <button type="button" onClick={() => void abandon()} disabled={leaving}
+                className="flex w-full items-center gap-3 rounded-xl border border-rose-400/25 bg-rose-400/8 p-3 transition-colors hover:bg-rose-400/15 disabled:opacity-60">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-500 text-white"><LogOut className="h-4 w-4" /></span>
+                <span>
+                  <span className="block text-[12.5px] font-bold">Tinggalkan misi</span>
+                  <span className="block text-[10.5px] text-slate-400">Skor 0 — riwayat tetap tersimpan.</span>
+                </span>
+              </button>
+            </div>
+            <div className="flex justify-end border-t border-white/10 bg-white/[0.03] px-5 py-3">
+              <button type="button" onClick={() => setExitOpen(false)} disabled={leaving}
+                className="rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-[12px] font-semibold text-slate-300 hover:bg-white/10">
+                Batal
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
+// ============================================================ helpers
 function HudCell({ label, value }: { label: string; value: string }) {
   return (
     <div className="px-2 py-2.5">
-      <div className="text-[9px] font-bold uppercase tracking-widest text-slate-500">{label}</div>
-      <div className="mt-0.5 font-mono-tech text-sm font-extrabold text-white">{value}</div>
+      <div className="font-mono text-[9px] font-bold uppercase tracking-widest text-slate-500">{label}</div>
+      <div className="mt-0.5 font-mono text-sm font-extrabold text-white">{value}</div>
     </div>
   );
 }
 
-function OptionCard({ option, disabled, onPick }: { option: CaseOption; disabled: boolean; onPick: () => void }) {
-  const locked = option.available === false;
-  return (
-    <button
-      disabled={disabled || locked}
-      onClick={onPick}
-      className={cn(
-        "group flex w-full items-center gap-3 rounded-2xl border border-border/70 bg-card p-4 text-left transition-all hover:border-primary/50 hover:shadow-soft disabled:opacity-60",
-        locked && "cursor-not-allowed border-dashed bg-muted/30 hover:border-border/70 hover:shadow-none"
-      )}
-    >
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-secondary font-mono-tech text-sm font-bold text-foreground/70 transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-        {option.label.slice(0, 1).toUpperCase()}
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="text-sm font-medium leading-snug group-hover:text-primary">{option.label}</div>
-        {locked && (
-          <div className="mt-0.5 text-[10.5px] font-semibold text-muted-foreground">
-            Terkunci — sinyal perangkat belum mendukung langkah ini.
-          </div>
-        )}
-      </div>
-    </button>
-  );
-}
-
-const GRADE_META: Record<string, { label: string; head: string }> = {
-  S: { label: "Misi Sempurna", head: "Diagnosis Presisi! 🏆" },
-  A: { label: "Diagnosis Presisi", head: "Simulasi Berhasil! 🎉" },
-  B: { label: "Solusi Akurat", head: "Simulasi Berhasil! 🎉" },
-  C: { label: "Cukup Baik", head: "Misi Berhasil! ✅" },
-  D: { label: "Perlu Latihan Lagi", head: "Misi Belum Sempurna" },
+// ============================================================ result screen
+const GRADE_META: Record<string, { label: string; head: string; color: string }> = {
+  S: { label: "Misi Sempurna",      head: "Diagnosis Presisi!",    color: "text-amber-300" },
+  A: { label: "Diagnosis Presisi",  head: "Simulasi Berhasil!",    color: "text-emerald-300" },
+  B: { label: "Solusi Akurat",      head: "Simulasi Berhasil!",    color: "text-emerald-300" },
+  C: { label: "Cukup Baik",         head: "Misi Berhasil!",        color: "text-sky-300" },
+  D: { label: "Perlu Latihan Lagi", head: "Misi Belum Sempurna",   color: "text-rose-300" },
 };
 
 function ResultScreen({ result, attemptId, moves, elapsed, targetSteps, expectedTimeSec, onRestart, onExit }: {
@@ -563,256 +671,159 @@ function ResultScreen({ result, attemptId, moves, elapsed, targetSteps, expected
   onRestart: () => void;
   onExit: () => void;
 }) {
-  const s = result.score;
-  const grade = GRADE_META[s.grade] ?? GRADE_META.D;
+  const s     = result.score;
+  const grade = GRADE_META[s.grade] ?? GRADE_META["D"]!;
   const debrief = result.debrief ?? [];
-  return (
-    <div className="animate-fade-in-up mx-auto max-w-2xl pt-6">
-      <Card className="overflow-hidden">
-        <div className={cn("px-6 py-8 text-center", result.success ? "bg-gradient-to-br from-emerald-500/15 to-teal-500/10" : "bg-gradient-to-br from-rose-500/15 to-orange-500/10")}>
-          <div className="mx-auto mb-3 flex h-20 w-20 items-center justify-center rounded-2xl bg-slate-900 shadow-lift ring-4 ring-white/40">
-            <span className="font-display text-4xl font-extrabold text-white">{s.grade}</span>
-          </div>
-          <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.28em] text-slate-500">{grade.label}</div>
-          <h1 className="font-display text-2xl font-extrabold">
-            {result.success ? grade.head : "Simulasi Belum Berhasil"}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {result.success ? "Langkahmu mengarah ke solusi yang benar. Kerja bagus!" : "Tenang — kegagalan adalah bagian dari diagnosis. Coba lagi!"}
-          </p>
-
-          <div className="mt-5 flex items-center justify-center gap-1.5">
-            {[1, 2, 3, 4].map((i) => (
-              <Star key={i} className={cn("h-6 w-6", i <= s.stars ? "fill-amber-400 text-amber-400" : "text-muted")} />
-            ))}
-          </div>
-        </div>
-
-        <div className="space-y-3 px-6 py-5">
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-muted-foreground">Skor</span>
-            <span className="font-display text-3xl font-extrabold text-primary">{s.score}</span>
-          </div>
-          <div className="h-px bg-border" />
-          <MetricRow label="Akurasi" value={`${Math.round(s.accuracy * 100)}%`} />
-          <MetricRow label="Efisiensi" value={`${Math.round(s.efficiency * 100)}%`} />
-          <MetricRow label="Langkah" value={targetSteps ? `${moves} / ${targetSteps} target` : `${moves}`} />
-          <MetricRow label="Waktu" value={formatTime(elapsed)} />
-          {expectedTimeSec ? <MetricRow label="Target waktu" value={formatTime(expectedTimeSec)} /> : null}
-          <MetricRow label="Penalti hint" value={`-${s.hintPenalty} poin`} />
-          <div className="mt-1 flex items-center justify-between rounded-xl bg-primary/5 px-3 py-2.5">
-            <span className="text-sm font-semibold">XP diperoleh</span>
-            <span className="font-display text-lg font-extrabold text-primary">+{result.xpGained} XP</span>
-          </div>
-        </div>
-
-        <DebriefTimeline steps={debrief} />
-
-        {attemptId && <NextStepsPanel attemptId={attemptId} />}
-
-        <div className="flex gap-2 px-6 pb-6">
-          <Button className="flex-1" onClick={onRestart}>
-            <RotateCcw className="h-4 w-4" /> Coba Lagi
-          </Button>
-          <Button variant="outline" className="flex-1" onClick={onExit}>
-            Kembali ke Kasus
-          </Button>
-        </div>
-      </Card>
-    </div>
-  );
-}
-
-/** Timeline langkah yang dipakai ulang di layar hasil dan riwayat misi. */
-function DebriefTimeline({ steps }: { steps: SimDebriefStep[] }) {
-  if (steps.length === 0) return null;
-  return (
-    <div className="border-t border-border px-6 py-5">
-      <div className="flex items-center justify-between">
-        <div>
-          <div className="font-mono-tech text-[9.5px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
-            Debrief misi
-          </div>
-          <h2 className="mt-0.5 font-display text-base font-extrabold">Timeline langkahmu</h2>
-        </div>
-        <span className="rounded-full bg-muted px-2 py-0.5 font-mono-tech text-[9px] font-bold text-muted-foreground">
-          {steps.length} langkah
-        </span>
-      </div>
-
-      <ol className="mt-3 space-y-2">
-        {steps.map((step) => (
-          <li key={step.step} className="flex gap-2.5 rounded-xl border border-border/60 bg-muted/20 p-2.5">
-            <span
-              className={cn(
-                "flex h-6 w-6 shrink-0 items-center justify-center rounded-lg font-mono-tech text-[9px] font-bold",
-                step.wasCorrect ? "bg-emerald-500 text-white" : "bg-rose-500 text-white"
-              )}
-            >
-              {step.step}
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-[9.5px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                {step.nodeText}
-              </div>
-              <div className="text-[11.5px] font-semibold leading-snug text-slate-700">{step.optionLabel}</div>
-              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[9.5px] text-muted-foreground">
-                <span className={step.wasCorrect ? "font-bold text-emerald-600" : "font-bold text-rose-600"}>
-                  {step.wasCorrect ? "Langkah tepat" : "Langkah berisiko"}
-                </span>
-                {step.hintLevel > 0 && <span>· hint level {step.hintLevel}</span>}
-              </div>
-            </div>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}
-
-/** Layar debrief untuk misi yang sudah selesai dan dibuka kembali dari riwayat. */
-function CompletedDebrief({ data, onRestart, onExit }: { data: SimDebrief; onRestart: () => void; onExit: () => void }) {
-  const success = data.success === true;
-  const abandoned = data.status === "ABANDONED";
-  const accuracy = data.accuracy !== null ? Math.round(data.accuracy * 100) : null;
-  const moves = data.totalMoves ?? data.timeline.length;
-  const wrongMoves = data.wrongMoves ?? data.timeline.filter((s) => !s.wasCorrect).length;
-  const targetSteps = data.targetSteps ?? null;
-  const expectedTimeSec = data.expectedTimeSec ?? null;
-  const hintsUsed = data.hintsUsed ?? 0;
-  const extraSteps = targetSteps ? Math.max(0, moves - targetSteps) : null;
-  const timeDelta = expectedTimeSec && data.timeSec !== null ? data.timeSec - expectedTimeSec : null;
-
-  const verdict = abandoned
-    ? "Misi dihentikan sebelum selesai. Langkah yang sudah diambil tetap tercatat sebagai bahan evaluasi."
-    : success
-      ? extraSteps === 0 && (timeDelta ?? 0) <= 0
-        ? "Rute optimal: langkahmu seefisien solusi terbaik dan selesai di bawah target waktu."
-        : extraSteps === 0
-          ? `Rute sudah efisien, tetapi waktu ${formatTime(Math.abs(timeDelta ?? 0))} lebih lama dari target.`
-          : `Misi berhasil, tetapi ${extraSteps} langkah di atas rute optimal. Pelajari timeline untuk memangkas langkah.`
-      : "Misi belum berhasil. Bandingkan langkah berisiko di timeline dengan konsekuensi sinyal, lalu ulangi misi.";
 
   return (
-    <div className="animate-fade-in-up mx-auto max-w-2xl pt-6">
-      <Card className="overflow-hidden">
-        <div
-          className={cn(
-            "px-6 py-7",
-            success ? "bg-gradient-to-br from-emerald-500/15 to-teal-500/10" : "bg-gradient-to-br from-slate-500/15 to-slate-400/10"
-          )}
-        >
-          <div className="flex items-start gap-4">
-            <div
-              className={cn(
-                "flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl shadow-lift ring-4 ring-white/50",
-                success ? "bg-emerald-500 text-white" : "bg-slate-700 text-white"
-              )}
-            >
-              {success ? <CircleCheck className="h-7 w-7" /> : <CircleX className="h-7 w-7" />}
-            </div>
-            <div className="min-w-0">
-              <div className="font-mono-tech text-[10px] font-bold uppercase tracking-[0.22em] text-muted-foreground">
-                {abandoned ? "Misi ditinggalkan" : success ? "Misi selesai" : "Misi belum berhasil"}
-              </div>
-              <h1 className="mt-1 font-display text-xl font-extrabold leading-snug">{data.caseTitle}</h1>
-              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-                <span className="font-mono-tech font-bold text-violet-600">{data.skill.code}</span>
-                <span>·</span>
-                <span>{data.skill.name}</span>
-                <span>·</span>
-                <span className={cn("rounded-full px-1.5 py-0.5 text-[9px] font-bold", difficultyColor(data.difficulty))}>
-                  {difficultyLabel(data.difficulty)}
-                </span>
+    <div className="-mx-[14px] -mb-[92px] -mt-[18px] min-h-screen bg-[#060c18] px-4 py-8 sm:-mx-[18px] lg:-mx-[34px] lg:-mb-[56px] lg:px-8">
+      <div className="mx-auto max-w-2xl space-y-5">
+        {/* hero */}
+        <div className={cn(
+          "relative overflow-hidden rounded-3xl border p-8 text-white",
+          result.success
+            ? "border-emerald-400/20 bg-gradient-to-br from-emerald-900/30 to-[#060c18]"
+            : "border-rose-400/20 bg-gradient-to-br from-rose-900/20 to-[#060c18]"
+        )}>
+          <div className="pointer-events-none absolute inset-0 opacity-20" style={{ backgroundImage: "linear-gradient(rgba(16,185,129,0.06) 1px,transparent 1px),linear-gradient(90deg,rgba(16,185,129,0.06) 1px,transparent 1px)", backgroundSize: "32px 32px" }} aria-hidden />
+
+          <div className="relative flex flex-col items-center text-center">
+            {/* grade ring */}
+            <div className="relative mb-5">
+              <div className={cn("flex h-24 w-24 items-center justify-center rounded-2xl ring-4", result.success ? "bg-emerald-500/20 ring-emerald-400/40" : "bg-rose-500/20 ring-rose-400/40")}>
+                <span className={cn("font-display text-5xl font-extrabold", grade.color)}>{s.grade}</span>
               </div>
             </div>
-          </div>
 
-          <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <div className="rounded-xl border border-white/60 bg-white/70 px-3 py-2 backdrop-blur-sm">
-              <div className="font-mono-tech text-[8.5px] uppercase tracking-[0.14em] text-muted-foreground">Skor</div>
-              <div className="mt-0.5 font-display text-xl font-extrabold text-slate-900">{Math.round(data.score ?? 0)}</div>
+            <div className={cn("font-mono text-[10px] font-bold uppercase tracking-[0.3em]", grade.color)}>{grade.label}</div>
+            <h1 className="mt-2 font-display text-2xl font-extrabold sm:text-3xl">{result.success ? grade.head : "Simulasi Belum Berhasil"}</h1>
+            <p className="mt-2 max-w-sm text-[13px] text-slate-300">
+              {result.success ? "Langkahmu mengarah ke solusi yang benar." : "Kegagalan adalah bagian dari diagnosis. Coba lagi!"}
+            </p>
+
+            {/* stars */}
+            <div className="mt-4 flex gap-2">
+              {[1,2,3,4].map((i) => (
+                <Star key={i} className={cn("h-7 w-7", i <= s.stars ? "fill-amber-400 text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]" : "text-white/15")} />
+              ))}
             </div>
-            <div className="rounded-xl border border-white/60 bg-white/70 px-3 py-2 backdrop-blur-sm">
-              <div className="font-mono-tech text-[8.5px] uppercase tracking-[0.14em] text-muted-foreground">Akurasi</div>
-              <div className="mt-0.5 font-display text-xl font-extrabold text-slate-900">{accuracy !== null ? `${accuracy}%` : "—"}</div>
+
+            {/* score */}
+            <div className="mt-5 text-5xl font-display font-extrabold text-white">{s.score}</div>
+            <div className="mt-1 font-mono text-[9px] uppercase tracking-[0.2em] text-slate-500">skor akhir</div>
+
+            {/* xp */}
+            <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-amber-400/25 bg-amber-400/8 px-4 py-2">
+              <Zap className="h-4 w-4 text-amber-400" />
+              <span className="font-mono text-sm font-bold text-amber-300">+{result.xpGained} XP</span>
             </div>
-            <div className="rounded-xl border border-white/60 bg-white/70 px-3 py-2 backdrop-blur-sm">
-              <div className="font-mono-tech text-[8.5px] uppercase tracking-[0.14em] text-muted-foreground">Langkah</div>
-              <div className="mt-0.5 font-display text-xl font-extrabold text-slate-900">
-                {moves}
-                {targetSteps ? <span className="text-[11px] font-bold text-muted-foreground">/{targetSteps}</span> : null}
-              </div>
+
+            {/* stats grid */}
+            <div className="mt-5 grid w-full grid-cols-2 gap-2 sm:grid-cols-4">
+              {[
+                { label: "Akurasi", value: `${Math.round(s.accuracy * 100)}%` },
+                { label: "Efisiensi", value: `${Math.round(s.efficiency * 100)}%` },
+                { label: "Langkah", value: targetSteps ? `${moves}/${targetSteps}` : String(moves) },
+                { label: "Waktu", value: formatTime(elapsed) },
+              ].map((m) => (
+                <div key={m.label} className="rounded-xl border border-white/8 bg-white/[0.04] p-3">
+                  <div className="font-mono text-[8px] uppercase tracking-widest text-slate-500">{m.label}</div>
+                  <div className="mt-1 font-mono text-sm font-bold text-white">{m.value}</div>
+                </div>
+              ))}
             </div>
-            <div className="rounded-xl border border-white/60 bg-white/70 px-3 py-2 backdrop-blur-sm">
-              <div className="font-mono-tech text-[8.5px] uppercase tracking-[0.14em] text-muted-foreground">Waktu</div>
-              <div className="mt-0.5 font-display text-xl font-extrabold text-slate-900">{data.timeSec !== null ? formatTime(data.timeSec) : "—"}</div>
+
+            {/* actions */}
+            <div className="mt-5 flex gap-2.5">
+              <button type="button" onClick={onRestart}
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-500 px-5 text-[12px] font-bold text-slate-950 hover:bg-emerald-400">
+                <RotateCcw className="h-4 w-4" /> Coba Lagi
+              </button>
+              <button type="button" onClick={onExit}
+                className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 text-[12px] font-semibold text-slate-200 hover:bg-white/10">
+                Ke Daftar Kasus
+              </button>
             </div>
           </div>
-
-          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <DebriefStat label="Hint dipakai" value={`${hintsUsed}`} tone={hintsUsed > 0 ? "warn" : "ok"} />
-            <DebriefStat label="Langkah berisiko" value={`${wrongMoves}`} tone={wrongMoves > 0 ? "bad" : "ok"} />
-            <DebriefStat label="Target langkah" value={targetSteps ? `${targetSteps}` : "—"} />
-            <DebriefStat
-              label="Target waktu"
-              value={expectedTimeSec ? formatTime(expectedTimeSec) : "—"}
-              tone={timeDelta !== null && timeDelta > 0 ? "warn" : undefined}
-            />
-          </div>
-
-          <p className="mt-3 rounded-xl border border-white/60 bg-white/60 px-3 py-2 text-[11.5px] leading-relaxed text-slate-700 backdrop-blur-sm">
-            {verdict}
-          </p>
         </div>
 
-        <DebriefTimeline steps={data.timeline} />
-
-        <NextStepsPanel attemptId={data.id} />
-
-        <div className="flex gap-2 px-6 py-5">
-          <Button className="flex-1" onClick={onRestart}>
-            <RotateCcw className="h-4 w-4" /> Ulangi misi
-          </Button>
-          <Button variant="outline" className="flex-1" onClick={onExit}>
-            Kembali ke Kasus
-          </Button>
-        </div>
-      </Card>
-    </div>
-  );
-}
-
-function DebriefStat({ label, value, tone }: { label: string; value: string; tone?: "ok" | "warn" | "bad" }) {
-  return (
-    <div className="rounded-lg border border-white/50 bg-white/50 px-2.5 py-1.5 backdrop-blur-sm">
-      <div className="font-mono-tech text-[8px] uppercase tracking-[0.12em] text-muted-foreground">{label}</div>
-      <div
-        className={cn(
-          "font-mono-tech text-[13px] font-extrabold",
-          tone === "bad" ? "text-rose-600" : tone === "warn" ? "text-amber-600" : tone === "ok" ? "text-emerald-600" : "text-slate-800"
+        {/* debrief */}
+        {debrief.length > 0 && (
+          <div className="rounded-2xl border border-white/8 bg-[#0a1420] p-5 text-white">
+            <div className="mb-3 flex items-center justify-between">
+              <div>
+                <div className="font-mono text-[9px] font-bold uppercase tracking-widest text-slate-500">Debrief</div>
+                <h3 className="font-display text-base font-extrabold">Timeline langkahmu</h3>
+              </div>
+              <span className="font-mono text-[9px] text-slate-600">{debrief.length} langkah</span>
+            </div>
+            <ol className="space-y-2">
+              {debrief.map((step) => (
+                <li key={step.step} className={cn(
+                  "flex gap-2.5 rounded-xl border p-2.5",
+                  step.wasCorrect ? "border-emerald-400/15 bg-emerald-400/5" : "border-rose-400/15 bg-rose-400/5"
+                )}>
+                  <span className={cn(
+                    "flex h-6 w-6 shrink-0 items-center justify-center rounded-lg font-mono text-[9px] font-bold",
+                    step.wasCorrect ? "bg-emerald-500 text-white" : "bg-rose-500 text-white"
+                  )}>{step.step}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-mono text-[9px] uppercase tracking-wider text-slate-500">{step.nodeText}</div>
+                    <div className="text-[11.5px] font-semibold text-slate-200">{step.optionLabel}</div>
+                  </div>
+                  {step.hintLevel > 0 && (
+                    <span className="shrink-0 font-mono text-[8px] text-amber-500">hint {step.hintLevel}</span>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </div>
         )}
-      >
-        {value}
+
+        {/* next steps */}
+        {attemptId && <NextStepsPanel attemptId={attemptId} />}
       </div>
     </div>
   );
 }
 
-function MetricRow({ label, value }: { label: string; value: string }) {
+function CompletedDebrief({ data, onRestart, onExit }: { data: SimDebrief; onRestart: () => void; onExit: () => void }) {
   return (
-    <div className="flex items-center justify-between text-sm">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="font-semibold">{value}</span>
-    </div>
-  );
-}
-
-function LoaderText() {
-  return (
-    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-      <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-      Memuat simulasi…
+    <div className="-mx-[14px] -mb-[92px] -mt-[18px] min-h-screen bg-[#060c18] px-4 py-8 text-white sm:-mx-[18px] lg:-mx-[34px] lg:-mb-[56px] lg:px-8">
+      <div className="mx-auto max-w-2xl space-y-5">
+        <div className="rounded-2xl border border-white/8 bg-[#0a1420] p-6">
+          <div className="mb-1 font-mono text-[9px] font-bold uppercase tracking-widest text-slate-500">Misi Selesai</div>
+          <h2 className="font-display text-xl font-extrabold">{data.caseTitle}</h2>
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="rounded-xl border border-white/8 bg-white/[0.04] p-3">
+              <div className="font-mono text-[8px] uppercase tracking-widest text-slate-500">Status</div>
+              <div className={cn("mt-1 font-mono text-sm font-bold", data.success ? "text-emerald-400" : data.status === "ABANDONED" ? "text-slate-400" : "text-rose-400")}>
+                {data.success ? "SUKSES" : data.status === "ABANDONED" ? "DITINGGAL" : "GAGAL"}
+              </div>
+            </div>
+            <div className="rounded-xl border border-white/8 bg-white/[0.04] p-3">
+              <div className="font-mono text-[8px] uppercase tracking-widest text-slate-500">Skor</div>
+              <div className="mt-1 font-mono text-sm font-bold">{data.score ?? "—"}</div>
+            </div>
+            <div className="rounded-xl border border-white/8 bg-white/[0.04] p-3">
+              <div className="font-mono text-[8px] uppercase tracking-widest text-slate-500">Langkah</div>
+              <div className="mt-1 font-mono text-sm font-bold">{data.totalMoves}/{data.targetSteps}</div>
+            </div>
+            <div className="rounded-xl border border-white/8 bg-white/[0.04] p-3">
+              <div className="font-mono text-[8px] uppercase tracking-widest text-slate-500">Waktu</div>
+              <div className="mt-1 font-mono text-sm font-bold">{formatTime(data.timeSec ?? 0)}</div>
+            </div>
+          </div>
+          <div className="mt-4 flex gap-2">
+            <button type="button" onClick={onRestart} className="inline-flex h-9 items-center gap-2 rounded-xl bg-emerald-500 px-4 text-[12px] font-bold text-slate-950 hover:bg-emerald-400">
+              <RotateCcw className="h-4 w-4" /> Ulang Misi
+            </button>
+            <button type="button" onClick={onExit} className="inline-flex h-9 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 text-[12px] font-semibold text-slate-200 hover:bg-white/10">
+              Ke Daftar Kasus
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

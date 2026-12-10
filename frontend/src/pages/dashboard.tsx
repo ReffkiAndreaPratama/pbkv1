@@ -22,6 +22,7 @@ import { api } from "@/lib/api";
 import { getJalur } from "@/lib/learning-path";
 import { PageLoader, EmptyState } from "@/components/ui/feedback";
 import { tierLabel, formatNumber, greeting, dateChip, cn } from "@/lib/utils";
+import { StageProgress } from "@/components/progression/stage-progress";
 import type { SummaryData, PathItem, QuizSessionRow } from "@/lib/types";
 
 const pathIcon: Record<string, React.ReactNode> = {
@@ -187,6 +188,11 @@ export function DashboardPage() {
             Kerjakan Pretest <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
+      )}
+
+      {/* ---------------------------------------------------------- stage progress */}
+      {p.pretestDone && (
+        <StageProgress compact className="border-white/10" />
       )}
 
       {/* ---------------------------------------------------------- stats */}

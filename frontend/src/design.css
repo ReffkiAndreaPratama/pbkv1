@@ -5709,3 +5709,150 @@ body {
   .laptop-screen-off { font-size: 12px; }
   .laptop-screen-standby { font-size: 5.5px; }
 }
+
+/* ============================================================
+   MOBILE-FIRST RESPONSIVE HARDENING
+   Safe-area, notch, bottom bar, touch targets
+   ============================================================ */
+
+/* Safe-area padding untuk notch/kamera (iPhone X+, Android notch) */
+.app-shell .topbar {
+  padding-top: max(0px, env(safe-area-inset-top, 0px));
+}
+.mobile-bottom-nav {
+  padding-bottom: max(8px, env(safe-area-inset-bottom, 8px));
+  height: calc(58px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Tambah padding bawah konten agar tidak tertutup bottom nav */
+@media (max-width: 1024px) {
+  .page-content {
+    padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* ---- Layar sangat kecil (< 360px) ---- */
+@media (max-width: 360px) {
+  .page-content { padding: 12px 12px 90px; }
+  .topbar { padding: 0 10px; }
+  .mobile-bottom-nav a, .mobile-bottom-nav button { font-size: 7px; }
+  .font-display { letter-spacing: -0.03em; }
+}
+
+/* ---- Phablet / Tablet portrait (640–1023px) ---- */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .page-content { padding: 20px 24px 90px; }
+}
+
+/* ---- Simulasi game: fullscreen di mobile ---- */
+@media (max-width: 1023px) {
+  /* sim game canvas perlu full lebar */
+  .-mx-\[14px\] {
+    margin-left: -14px !important;
+    margin-right: -14px !important;
+  }
+  .-mx-\[18px\] {
+    margin-left: -18px !important;
+    margin-right: -18px !important;
+  }
+}
+
+/* ---- Repair chassis: responsif ---- */
+@media (max-width: 768px) {
+  /* chassis SVG jangan overflow */
+  .phaser-chassis-root img,
+  .relative.w-full.overflow-hidden img {
+    width: 100%;
+    height: auto;
+  }
+  /* tool dock jadi 2 kolom di mobile */
+  .grid.grid-cols-2.gap-1\.5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---- Touch targets minimum 44px ---- */
+@media (hover: none), (pointer: coarse) {
+  button, [role="button"], a {
+    min-height: 44px;
+  }
+  /* kecuali yang memang kecil by design */
+  .font-mono.text-\[8px\], .font-mono.text-\[9px\] {
+    min-height: unset;
+  }
+  /* hotspot chassis perlu cukup besar di touchscreen */
+  .chassis-hotspot {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* ---- Simulasi kasus: command menu mobile ---- */
+@media (max-width: 768px) {
+  /* pilihan opsi simulasi: full width, stacked */
+  .grid.gap-3.lg\:grid-cols-\[1fr_280px\] {
+    grid-template-columns: 1fr;
+  }
+  /* signal panel pindah ke bawah */
+  .lg\:sticky { position: static; }
+}
+
+/* ---- Pretest & posttest HUD: compact di HP ---- */
+@media (max-width: 480px) {
+  /* sembunyikan label panjang di HUD */
+  .hidden.sm\:inline-flex { display: none !important; }
+  .font-display.text-3xl { font-size: 1.5rem; }
+  .font-display.text-4xl { font-size: 1.75rem; }
+}
+
+/* ---- Install banner: posisi safe di HP ---- */
+.install-banner {
+  bottom: calc(68px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+/* ---- Scroll overscroll behavior ---- */
+html {
+  overscroll-behavior-y: none;
+  scroll-behavior: smooth;
+}
+
+/* ---- Mencegah zoom di input iOS (font-size min 16px) ---- */
+@media (max-width: 768px) {
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="search"],
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* ---- Tailwind safelist — kelas dinamis game simulasi ---- */
+.sim-shake {
+  animation: sim-shake 0.3s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes sim-shake {
+  0%, 100% { transform: translateX(0); }
+  15%       { transform: translateX(-6px) rotate(-0.5deg); }
+  30%       { transform: translateX(5px) rotate(0.5deg); }
+  45%       { transform: translateX(-4px); }
+  60%       { transform: translateX(3px); }
+  75%       { transform: translateX(-2px); }
+}
+
+/* ---- Animasi pulse untuk feedback opsi ---- */
+@keyframes pulse-green {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); }
+  50%       { box-shadow: 0 0 0 6px rgba(52,211,153,0.3); }
+}
+@keyframes pulse-red {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(248,113,113,0); }
+  50%       { box-shadow: 0 0 0 6px rgba(248,113,113,0.3); }
+}
+
+/* ---- Loading overlay backdrop ---- */
+.learning-loading-overlay {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}

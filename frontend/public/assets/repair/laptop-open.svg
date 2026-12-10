@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 500" width="700" height="500">
+  <defs>
+    <linearGradient id="lidGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2a3a4a"/>
+      <stop offset="100%" stop-color="#0d1a26"/>
+    </linearGradient>
+    <linearGradient id="baseGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#c8d4e0"/>
+      <stop offset="100%" stop-color="#9aaabb"/>
+    </linearGradient>
+    <linearGradient id="pcbGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b2a1a"/>
+      <stop offset="100%" stop-color="#061510"/>
+    </linearGradient>
+    <linearGradient id="screenGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0a1a2e"/>
+      <stop offset="100%" stop-color="#061020"/>
+    </linearGradient>
+  </defs>
+
+  <!-- ============ LID (top panel / screen) ============ -->
+  <rect x="20" y="10" width="660" height="420" rx="14" fill="url(#lidGrad)" stroke="#1e2e3e" stroke-width="2.5"/>
+  
+  <!-- Screen bezel -->
+  <rect x="34" y="22" width="632" height="396" rx="8" fill="#0a1520" stroke="#1a2535" stroke-width="1.5"/>
+  
+  <!-- Screen area -->
+  <rect x="46" y="34" width="608" height="372" rx="4" fill="url(#screenGrad)"/>
+  <!-- Screen glow -->
+  <radialGradient id="screenGlow" cx="50%" cy="40%" r="50%">
+    <stop offset="0%" stop-color="#1a4a7a" stop-opacity="0.5"/>
+    <stop offset="100%" stop-color="#061020" stop-opacity="0"/>
+  </radialGradient>
+  <rect x="46" y="34" width="608" height="372" rx="4" fill="url(#screenGlow)"/>
+  
+  <!-- Screen content mock (service mode) -->
+  <rect x="60" y="50" width="580" height="30" rx="3" fill="rgba(16,185,129,0.1)" stroke="rgba(16,185,129,0.2)" stroke-width="1"/>
+  <text x="350" y="70" text-anchor="middle" fill="#34d399" font-size="11" font-family="monospace" font-weight="bold">TECHTUTOR // LAPTOP SERVICE MODE — PANEL REMOVED</text>
+  <rect x="60" y="92" width="200" height="14" rx="2" fill="rgba(255,255,255,0.05)"/>
+  <rect x="60" y="112" width="300" height="14" rx="2" fill="rgba(255,255,255,0.03)"/>
+  <rect x="60" y="132" width="150" height="14" rx="2" fill="rgba(255,255,255,0.03)"/>
+  <text x="62" y="104" fill="rgba(52,211,153,0.6)" font-size="8" font-family="monospace">$ dmesg | grep -i battery</text>
+  <text x="62" y="124" fill="rgba(148,163,184,0.5)" font-size="7" font-family="monospace">[ 4.218] ACPI: Battery slot [BAT0] ...</text>
+  <text x="62" y="144" fill="rgba(148,163,184,0.5)" font-size="7" font-family="monospace">[ 4.219] Battery: design capacity 56000 mAh</text>
+  
+  <!-- Webcam -->
+  <circle cx="350" cy="18" r="6" fill="#0a0a0a" stroke="#1e2e3e" stroke-width="1.5" id="slot-webcam"/>
+  <circle cx="350" cy="18" r="3.5" fill="#111" stroke="#222"/>
+  <circle cx="350" cy="18" r="1.5" fill="#1a1a2a"/>
+  
+  <!-- LCD cable connector (bottom of lid) -->
+  <rect x="310" y="416" width="80" height="22" rx="2" fill="#111" stroke="#444" stroke-width="1.5" id="slot-lcd_cable"/>
+  <rect x="314" y="419" width="72" height="16" rx="1" fill="#0a0a0a"/>
+  <g stroke="#888" stroke-width="1">
+    <line x1="318" y1="419" x2="318" y2="435"/>
+    <line x1="324" y1="419" x2="324" y2="435"/>
+    <line x1="330" y1="419" x2="330" y2="435"/>
+    <line x1="336" y1="419" x2="336" y2="435"/>
+    <line x1="342" y1="419" x2="342" y2="435"/>
+    <line x1="348" y1="419" x2="348" y2="435"/>
+    <line x1="354" y1="419" x2="354" y2="435"/>
+    <line x1="360" y1="419" x2="360" y2="435"/>
+    <line x1="366" y1="419" x2="366" y2="435"/>
+    <line x1="372" y1="419" x2="372" y2="435"/>
+    <line x1="378" y1="419" x2="378" y2="435"/>
+    <line x1="384" y1="419" x2="384" y2="435"/>
+  </g>
+  
+  <!-- Hinge (left) -->
+  <rect x="34" y="425" width="80" height="20" rx="4" fill="#888" stroke="#666" stroke-width="1.5" id="slot-hinge"/>
+  <rect x="38" y="428" width="72" height="14" rx="3" fill="#999"/>
+  <g stroke="#666" stroke-width="1">
+    <line x1="50" y1="425" x2="50" y2="445"/>
+    <line x1="60" y1="425" x2="60" y2="445"/>
+    <line x1="70" y1="425" x2="70" y2="445"/>
+    <line x1="80" y1="425" x2="80" y2="445"/>
+    <line x1="90" y1="425" x2="90" y2="445"/>
+    <line x1="100" y1="425" x2="100" y2="445"/>
+  </g>
+  
+  <!-- Hinge (right) -->
+  <rect x="586" y="425" width="80" height="20" rx="4" fill="#888" stroke="#666" stroke-width="1.5"/>
+  <rect x="590" y="428" width="72" height="14" rx="3" fill="#999"/>
+  <g stroke="#666" stroke-width="1">
+    <line x1="596" y1="425" x2="596" y2="445"/>
+    <line x1="606" y1="425" x2="606" y2="445"/>
+    <line x1="616" y1="425" x2="616" y2="445"/>
+    <line x1="626" y1="425" x2="626" y2="445"/>
+    <line x1="636" y1="425" x2="636" y2="445"/>
+    <line x1="646" y1="425" x2="646" y2="445"/>
+  </g>
+
+  <!-- LCD panel (the whole display is the slot) -->
+  <rect x="46" y="34" width="608" height="372" rx="4" fill="none" stroke="none" id="slot-lcd"/>
+</svg>

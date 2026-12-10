@@ -17,6 +17,7 @@ import {
 import { api } from "@/lib/api";
 import { EmptyState, PageLoader } from "@/components/ui/feedback";
 import { cn, formatDate, formatNumber, quizTypeLabel, tierColor, tierLabel } from "@/lib/utils";
+import { StageProgress } from "@/components/progression/stage-progress";
 import type { QuizSessionRow, SummaryData } from "@/lib/types";
 
 export function EvaluationPage() {
@@ -357,6 +358,17 @@ export function EvaluationPage() {
           )}
         </section>
       </div>
+
+      {/* ---- stage progression full view ---- */}
+      {p.pretestDone && (
+        <section>
+          <div className="mb-3">
+            <div className="font-mono-tech text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Jalur Naik Level</div>
+            <h2 className="mt-0.5 font-display text-xl font-extrabold">Progres Stage Pembelajaran</h2>
+          </div>
+          <StageProgress />
+        </section>
+      )}
     </div>
   );
 }

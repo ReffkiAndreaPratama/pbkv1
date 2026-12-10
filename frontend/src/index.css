@@ -227,3 +227,9 @@
     transform: scale(1) translateY(0);
   }
 }
+
+/* ---- shimmer animation for pretest progress bar ---- */
+@keyframes shimmer {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
+}

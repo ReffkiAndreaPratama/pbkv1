@@ -2,32 +2,67 @@
 <html lang="id">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/icons/favicon.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="TechTutor — Platform pembelajaran troubleshooting IT adaptif dengan simulasi kasus interaktif." />
-    <meta name="theme-color" content="#1f3970" />
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="TechTutor" />
-    <meta property="og:title" content="TechTutor — Adaptive IT Troubleshooting Lab" />
-    <meta property="og:description" content="Pelajari troubleshooting IT lewat materi, simulasi kasus interaktif, kuis adaptif, dan AI tutor gratis." />
-    <meta property="og:image" content="/icons/icon-512.png" />
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="TechTutor — Adaptive IT Troubleshooting Lab" />
-    <meta name="twitter:description" content="Pelajari troubleshooting IT lewat materi, simulasi kasus interaktif, kuis adaptif, dan AI tutor gratis." />
-    <meta name="twitter:image" content="/icons/icon-512.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+    <!-- Primary -->
+    <title>TechTutor — IT Troubleshooting Lab</title>
+    <meta name="description" content="Platform pembelajaran troubleshooting IT adaptif dengan simulasi kasus interaktif, bengkel PC/Laptop, kuis, dan AI tutor." />
+    <meta name="keywords" content="troubleshooting IT, belajar komputer, simulasi PC, kuis IT, pembelajaran adaptif" />
+    <meta name="author" content="TechTutor" />
+    <meta name="robots" content="index, follow" />
+
+    <!-- Theme color — per scheme -->
+    <meta name="theme-color" content="#1d4ed8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#060c18" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#1d4ed8" />
+
+    <!-- PWA Manifest -->
     <link rel="manifest" href="/manifest.webmanifest" />
+
+    <!-- Favicon set -->
+    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+
+    <!-- iOS / iPadOS PWA -->
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="TechTutor" />
+    <meta name="mobile-web-app-capable" content="yes" />
+
+    <!-- Safe area insets support (iPhone X+, Android notch) -->
+    <style>
+      :root {
+        --sat: env(safe-area-inset-top, 0px);
+        --sar: env(safe-area-inset-right, 0px);
+        --sab: env(safe-area-inset-bottom, 0px);
+        --sal: env(safe-area-inset-left, 0px);
+      }
+    </style>
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="TechTutor" />
+    <meta property="og:title" content="TechTutor — IT Troubleshooting Lab" />
+    <meta property="og:description" content="Pelajari troubleshooting IT lewat materi, simulasi kasus interaktif, bengkel PC/Laptop, kuis adaptif, dan AI tutor." />
+    <meta property="og:image" content="/icons/icon-512.png" />
+    <meta property="og:url" content="/" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="TechTutor — IT Troubleshooting Lab" />
+    <meta name="twitter:description" content="Platform pembelajaran troubleshooting IT adaptif." />
+    <meta name="twitter:image" content="/icons/icon-512.png" />
+
+    <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@400;600&display=swap"
       rel="stylesheet"
     />
-    <title>TechTutor — Adaptive IT Troubleshooting Lab</title>
   </head>
   <body>
     <div id="root"></div>

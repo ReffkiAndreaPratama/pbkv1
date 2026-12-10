@@ -193,8 +193,22 @@ router.get("/:id", async (req: any, res) => {
 // --- Simulator ---
 router.post("/:id/start", async (req: any, res) => {
   const userId = req.user!.id;
-  const caseItem = await prisma.caseModel.findUnique({ where: { id: req.params.id }, include: { nodes: true } });
+  const caseItem = await prisma.caseModel.findUnique({ where: { id: req.params.id }, include: { nodes: true, skill: true } });
   if (!caseItem) { res.status(404).json({ error: "Case not found." }); return; }
+
+  // Hard-lock berdasarkan mastery skill
+  const mastery = await prisma.skillMastery.findFirst({ where: { userId, skillId: caseItem.skillId } });
+  const m = mastery?.mastery ?? 0;
+  const isHardLocked = (caseItem.difficulty === "HARD" && m < 0.4) || (caseItem.difficulty === "MEDIUM" && m < 0.25);
+  if (isHardLocked) {
+    res.status(403).json({
+      error: "Kasus ini belum terbuka.",
+      reason: `Penguasaan ${caseItem.skill.name} kamu masih ${Math.round(m * 100)}%. ` +
+        (caseItem.difficulty === "HARD" ? "Butuh minimal 40% untuk kasus SULIT." : "Butuh minimal 25% untuk kasus SEDANG."),
+    });
+    return;
+  }
+
   const startNode = caseItem.nodes.find((n) => n.type === "START");
   if (!startNode) { res.status(500).json({ error: "Case has no START node." }); return; }
 

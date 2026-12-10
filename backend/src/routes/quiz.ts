@@ -2,8 +2,8 @@ import { Router } from "express";
 import { z } from "zod";
 import prisma from "../db";
 import { requireAuth } from "../middleware/auth";
-import { updateMasteryFromQuiz } from "../lib/adaptive";
-import { awardQuizCorrect, awardPretestDone, awardPosttestDone, touchStreak, checkAchievements } from "../lib/gamification";
+import { updateMasteryFromQuiz, checkStageReadiness, NEXT_STAGE, STAGE_UP_XP, type Stage } from "../lib/adaptive";
+import { awardQuizCorrect, awardPretestDone, awardPosttestDone, awardStageUp, touchStreak, checkAchievements } from "../lib/gamification";
 import {
   EXAM_CONFIG,
   examDeadline,
@@ -116,15 +116,57 @@ router.post("/pretest/submit", async (req: any, res) => {
 
   const totalCount = answers.length || 1;
   const score = Math.round((correctCount / totalCount) * 100);
+
+  // Tentukan stage awal berdasarkan skor pretest
+  const initialStage: Stage = score >= 80 ? "MAHIR" : score >= 55 ? "MENENGAH" : "DASAR";
+
   await prisma.quizSession.update({ where: { id: sessionId }, data: { completedAt: new Date(), correctCount, totalCount, score } });
-  await prisma.learningProfile.update({ where: { userId }, data: { pretestDone: true } });
+  await prisma.learningProfile.update({
+    where: { userId },
+    data: { pretestDone: true, targetLevel: initialStage },
+  });
   await awardPretestDone(userId, score);
   await checkAchievements(userId);
-  res.json({ score, correctCount, totalCount, review: buildReview(answers, questions) });
+  res.json({ score, correctCount, totalCount, initialStage, review: buildReview(answers, questions) });
 });
 
 // --- Posttest ---
-router.get("/posttest", async (_req, res) => {
+
+// Cek apakah user sudah cukup siap untuk mengambil posttest (avg mastery ≥ threshold stage)
+router.get("/posttest/readiness", async (req: any, res) => {
+  const userId = req.user!.id;
+  const profile = await prisma.learningProfile.findUnique({ where: { userId } });
+  const stage = (profile?.targetLevel ?? "DASAR") as Stage;
+  const readiness = await checkStageReadiness(userId, stage);
+  res.json({
+    stage,
+    avgMastery: Math.round(readiness.avgMastery * 100),
+    readyForPosttest: readiness.readyForPosttest,
+    skillCount: readiness.skillCount,
+    pretestDone: profile?.pretestDone ?? false,
+    posttestDone: profile?.posttestDone ?? false,
+  });
+});
+
+router.get("/posttest", async (req: any, res) => {
+  const userId = req.user!.id;
+  const profile = await prisma.learningProfile.findUnique({ where: { userId } });
+  // Blokir jika pretest belum selesai
+  if (!profile?.pretestDone) {
+    res.status(403).json({ error: "Selesaikan pretest terlebih dahulu sebelum mengambil posttest." });
+    return;
+  }
+  const stage = (profile.targetLevel ?? "DASAR") as Stage;
+  const readiness = await checkStageReadiness(userId, stage);
+  if (!readiness.readyForPosttest) {
+    res.status(403).json({
+      error: "Belum siap posttest.",
+      avgMastery: Math.round(readiness.avgMastery * 100),
+      requiredMastery: Math.round((readiness.avgMastery < 0.4 ? 0.4 : 0.75) * 100),
+      message: `Rata-rata penguasaan skill kamu ${Math.round(readiness.avgMastery * 100)}%. Perlukan setidaknya ${stage === "DASAR" ? "40%" : "75%"} sebelum posttest terbuka.`,
+    });
+    return;
+  }
   const all = await prisma.question.findMany({ where: { isActive: true } });
   const qs = all.filter((q) => (q.phases as string[] ?? []).includes("POSTTEST"));
   // distribution: 4E 4M 2H
@@ -160,11 +202,32 @@ router.post("/posttest/submit", async (req: any, res) => {
 
   const totalCount = answers.length || 1;
   const score = Math.round((correctCount / totalCount) * 100);
+  const passed = score >= 70;
   await prisma.quizSession.update({ where: { id: sessionId }, data: { completedAt: new Date(), correctCount, totalCount, score } });
   await prisma.learningProfile.update({ where: { userId }, data: { posttestDone: true, posttestScore: score } });
   await awardPosttestDone(userId, score);
   await checkAchievements(userId);
-  res.json({ score, correctCount, totalCount, passed: score >= 70, review: buildReview(answers, questions) });
+
+  // --- Stage-up logic ---
+  let stageUp = false;
+  let newStage: Stage | null = null;
+  if (passed) {
+    const profile = await prisma.learningProfile.findUnique({ where: { userId } });
+    const currentStage = (profile?.targetLevel ?? "DASAR") as Stage;
+    const next = NEXT_STAGE[currentStage];
+    if (next) {
+      // Naik stage: update targetLevel, reset posttestDone agar user bisa ambil posttest di stage baru
+      await prisma.learningProfile.update({
+        where: { userId },
+        data: { targetLevel: next, posttestDone: false },
+      });
+      await awardStageUp(userId, currentStage, next, STAGE_UP_XP[currentStage]);
+      stageUp = true;
+      newStage = next;
+    }
+  }
+
+  res.json({ score, correctCount, totalCount, passed, stageUp, newStage, review: buildReview(answers, questions) });
 });
 
 // --- Adaptive ---

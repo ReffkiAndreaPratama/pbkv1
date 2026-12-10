@@ -185,3 +185,59 @@ export async function recommendPath(userId: string): Promise<PathItem[]> {
 
   return items.slice(0, 5);
 }
+
+// ================================================================
+// SISTEM PROGRESSION — stage DASAR → MENENGAH → MAHIR
+// ================================================================
+
+/** Stage belajar aktif user. Disimpan di LearningProfile.targetLevel. */
+export type Stage = "DASAR" | "MENENGAH" | "MAHIR";
+
+/** Threshold avg mastery untuk bisa unlock posttest di tiap stage. */
+export const STAGE_POSTTEST_THRESHOLD: Record<Stage, number> = {
+  DASAR:    0.40,   // semua skill minimal DEVELOPING
+  MENENGAH: 0.75,   // semua skill minimal PROFICIENT
+  MAHIR:    0.75,   // threshold sama, tapi tidak ada stage di atasnya
+};
+
+/** Difficulty yang terbuka di tiap stage. */
+export const STAGE_ALLOWED_DIFF: Record<Stage, ("EASY" | "MEDIUM" | "HARD")[]> = {
+  DASAR:    ["EASY"],
+  MENENGAH: ["EASY", "MEDIUM"],
+  MAHIR:    ["EASY", "MEDIUM", "HARD"],
+};
+
+/** Stage berikutnya setelah lulus posttest. null = sudah tertinggi. */
+export const NEXT_STAGE: Record<Stage, Stage | null> = {
+  DASAR:    "MENENGAH",
+  MENENGAH: "MAHIR",
+  MAHIR:    null,
+};
+
+/** XP bonus saat naik stage. */
+export const STAGE_UP_XP: Record<Stage, number> = {
+  DASAR:    150,
+  MENENGAH: 300,
+  MAHIR:    100,
+};
+
+/**
+ * Hitung rata-rata mastery semua skill user.
+ * Kembalikan { avgMastery, readyForPosttest } untuk stage tertentu.
+ */
+export async function checkStageReadiness(userId: string, stage: Stage): Promise<{
+  avgMastery: number;
+  readyForPosttest: boolean;
+  skillCount: number;
+}> {
+  const mastery = await loadMastery(userId);
+  const values = [...mastery.values()].map((r) => r.mastery);
+  if (values.length === 0) return { avgMastery: 0, readyForPosttest: false, skillCount: 0 };
+  const avg = values.reduce((s, v) => s + v, 0) / values.length;
+  const threshold = STAGE_POSTTEST_THRESHOLD[stage];
+  return {
+    avgMastery: avg,
+    readyForPosttest: avg >= threshold,
+    skillCount: values.length,
+  };
+}

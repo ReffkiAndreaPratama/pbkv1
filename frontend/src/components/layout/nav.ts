@@ -15,6 +15,7 @@ import {
   Trophy,
   Medal,
   GraduationCap,
+  ClipboardCheck,
   type LucideIcon,
 } from "lucide-react";
 
@@ -30,7 +31,8 @@ export const navItems: NavItem[] = [
   { title: "Materi", path: "/materials", icon: BookOpenText },
   { title: "Latihan", path: "/practice", icon: ListChecks },
   { title: "Simulasi", path: "/cases", icon: MonitorCog },
-  { title: "Bengkel", path: "/repair", icon: Wrench },
+  { title: "Simulasi PC", path: "/repair", icon: Wrench },
+  { title: "Posttest", path: "/quiz/posttest", icon: ClipboardCheck },
   { title: "Ujian", path: "/exam", icon: GraduationCap },
   { title: "Rapor", path: "/evaluation", icon: Target },
   { title: "Pencapaian", path: "/achievements", icon: Trophy },
@@ -42,7 +44,7 @@ export const bottomNav: NavItem[] = [
   { title: "Dashboard", path: "/dashboard", icon: LayoutDashboard, end: true },
   { title: "Materi", path: "/materials", icon: BookOpenText },
   { title: "Latihan", path: "/practice", icon: ListChecks },
-  { title: "Bengkel", path: "/repair", icon: Wrench },
+  { title: "Simulasi PC", path: "/repair", icon: Wrench },
   { title: "Profil", path: "/profile", icon: UserRound },
 ];
 

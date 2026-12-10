@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 280" width="700" height="280">
+  <defs>
+    <linearGradient id="baseGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#d0dcea"/>
+      <stop offset="100%" stop-color="#96a8ba"/>
+    </linearGradient>
+  </defs>
+  <!-- Base shell -->
+  <rect x="10" y="10" width="680" height="260" rx="12" fill="url(#baseGrad)" stroke="#7a8ea0" stroke-width="2"/>
+  <!-- Keyboard area -->
+  <rect x="30" y="22" width="435" height="156" rx="5" fill="#b0bece" stroke="#8899aa" stroke-width="1"/>
+  <!-- Individual key rows (simulated) -->
+  <g fill="#c8d4e0" stroke="#8899aa" stroke-width="0.5">
+    <!-- Row 1 (function keys) -->
+    <rect x="34" y="26" width="30" height="18" rx="2"/>
+    <rect x="68" y="26" width="30" height="18" rx="2"/>
+    <rect x="102" y="26" width="30" height="18" rx="2"/>
+    <rect x="136" y="26" width="30" height="18" rx="2"/>
+    <rect x="174" y="26" width="30" height="18" rx="2"/>
+    <rect x="208" y="26" width="30" height="18" rx="2"/>
+    <rect x="242" y="26" width="30" height="18" rx="2"/>
+    <rect x="276" y="26" width="30" height="18" rx="2"/>
+    <rect x="314" y="26" width="30" height="18" rx="2"/>
+    <rect x="348" y="26" width="30" height="18" rx="2"/>
+    <rect x="382" y="26" width="30" height="18" rx="2"/>
+    <rect x="416" y="26" width="44" height="18" rx="2"/>
+    <!-- Row 2 -->
+    <rect x="34" y="50" width="38" height="18" rx="2"/>
+    <rect x="76" y="50" width="30" height="18" rx="2"/>
+    <rect x="110" y="50" width="30" height="18" rx="2"/>
+    <rect x="144" y="50" width="30" height="18" rx="2"/>
+    <rect x="178" y="50" width="30" height="18" rx="2"/>
+    <rect x="212" y="50" width="30" height="18" rx="2"/>
+    <rect x="246" y="50" width="30" height="18" rx="2"/>
+    <rect x="280" y="50" width="30" height="18" rx="2"/>
+    <rect x="314" y="50" width="30" height="18" rx="2"/>
+    <rect x="348" y="50" width="30" height="18" rx="2"/>
+    <rect x="382" y="50" width="30" height="18" rx="2"/>
+    <rect x="416" y="50" width="44" height="18" rx="2"/>
+    <!-- Row 3 -->
+    <rect x="34" y="74" width="44" height="18" rx="2"/>
+    <rect x="82" y="74" width="30" height="18" rx="2"/>
+    <rect x="116" y="74" width="30" height="18" rx="2"/>
+    <rect x="150" y="74" width="30" height="18" rx="2"/>
+    <rect x="184" y="74" width="30" height="18" rx="2"/>
+    <rect x="218" y="74" width="30" height="18" rx="2"/>
+    <rect x="252" y="74" width="30" height="18" rx="2"/>
+    <rect x="286" y="74" width="30" height="18" rx="2"/>
+    <rect x="320" y="74" width="30" height="18" rx="2"/>
+    <rect x="354" y="74" width="30" height="18" rx="2"/>
+    <rect x="388" y="74" width="72" height="18" rx="2"/>
+    <!-- Row 4 -->
+    <rect x="34" y="98" width="54" height="18" rx="2"/>
+    <rect x="92" y="98" width="30" height="18" rx="2"/>
+    <rect x="126" y="98" width="30" height="18" rx="2"/>
+    <rect x="160" y="98" width="30" height="18" rx="2"/>
+    <rect x="194" y="98" width="30" height="18" rx="2"/>
+    <rect x="228" y="98" width="30" height="18" rx="2"/>
+    <rect x="262" y="98" width="30" height="18" rx="2"/>
+    <rect x="296" y="98" width="30" height="18" rx="2"/>
+    <rect x="330" y="98" width="30" height="18" rx="2"/>
+    <rect x="364" y="98" width="30" height="18" rx="2"/>
+    <rect x="398" y="98" width="62" height="18" rx="2"/>
+    <!-- Row 5 (space bar row) -->
+    <rect x="34" y="122" width="40" height="18" rx="2"/>
+    <rect x="78" y="122" width="30" height="18" rx="2"/>
+    <rect x="112" y="122" width="30" height="18" rx="2"/>
+    <rect x="146" y="122" width="130" height="18" rx="2"/>
+    <rect x="280" y="122" width="30" height="18" rx="2"/>
+    <rect x="314" y="122" width="30" height="18" rx="2"/>
+    <rect x="348" y="122" width="30" height="18" rx="2"/>
+    <rect x="382" y="122" width="78" height="18" rx="2"/>
+    <!-- Row 6 (arrow keys) -->
+    <rect x="34" y="146" width="30" height="18" rx="2"/>
+    <rect x="68" y="146" width="30" height="18" rx="2"/>
+    <rect x="102" y="146" width="30" height="18" rx="2"/>
+    <rect x="136" y="146" width="30" height="18" rx="2"/>
+    <rect x="174" y="146" width="30" height="18" rx="2"/>
+    <rect x="208" y="146" width="30" height="18" rx="2"/>
+    <rect x="366" y="138" width="30" height="12" rx="2"/>
+    <rect x="348" y="152" width="30" height="12" rx="2"/>
+    <rect x="382" y="152" width="30" height="12" rx="2"/>
+    <rect x="416" y="152" width="44" height="12" rx="2"/>
+  </g>
+  
+  <!-- Touchpad -->
+  <rect x="230" y="186" width="130" height="80" rx="8" fill="#b8c8d8" stroke="#8899aa" stroke-width="1.5" id="slot-touchpad"/>
+  <rect x="236" y="192" width="118" height="68" rx="5" fill="#c0d0e0"/>
+  
+  <!-- Left speaker grille -->
+  <rect x="30" y="196" width="90" height="66" rx="4" fill="#a8b8c8" stroke="#8899aa" stroke-width="1" id="slot-speaker"/>
+  <g stroke="#8899aa" stroke-width="1" stroke-dasharray="3 2">
+    <line x1="34" y1="208" x2="116" y2="208"/>
+    <line x1="34" y1="216" x2="116" y2="216"/>
+    <line x1="34" y1="224" x2="116" y2="224"/>
+    <line x1="34" y1="232" x2="116" y2="232"/>
+    <line x1="34" y1="240" x2="116" y2="240"/>
+    <line x1="34" y1="248" x2="116" y2="248"/>
+    <line x1="34" y1="256" x2="116" y2="256"/>
+  </g>
+  
+  <!-- Right speaker grille -->
+  <rect x="378" y="196" width="90" height="66" rx="4" fill="#a8b8c8" stroke="#8899aa" stroke-width="1"/>
+  <g stroke="#8899aa" stroke-width="1" stroke-dasharray="3 2">
+    <line x1="382" y1="208" x2="464" y2="208"/>
+    <line x1="382" y1="216" x2="464" y2="216"/>
+    <line x1="382" y1="224" x2="464" y2="224"/>
+    <line x1="382" y1="232" x2="464" y2="232"/>
+    <line x1="382" y1="240" x2="464" y2="240"/>
+    <line x1="382" y1="248" x2="464" y2="248"/>
+    <line x1="382" y1="256" x2="464" y2="256"/>
+  </g>
+  
+  <!-- Power button (top right) -->
+  <rect x="510" y="22" width="90" height="52" rx="5" fill="#b0bece" stroke="#8899aa" stroke-width="1" id="slot-power_button"/>
+  <circle cx="555" cy="48" r="16" fill="#a0b0c0" stroke="#8099aa" stroke-width="2"/>
+  <circle cx="555" cy="48" r="11" fill="#90a0b0"/>
+  <circle cx="555" cy="48" r="5" fill="#34d399"/>
+  
+  <!-- USB ports (right side) -->
+  <rect x="490" y="82" width="90" height="52" rx="3" fill="#a8b8c8" stroke="#8899aa" stroke-width="1" id="slot-usb_port"/>
+  <rect x="496" y="88" width="38" height="16" rx="2" fill="#222" stroke="#444"/>
+  <rect x="538" y="88" width="38" height="16" rx="2" fill="#222" stroke="#444"/>
+  <rect x="496" y="108" width="38" height="16" rx="2" fill="#222" stroke="#444"/>
+  <rect x="538" y="108" width="38" height="16" rx="2" fill="#222" stroke="#444"/>
+  <text x="535" y="140" text-anchor="middle" fill="#666" font-size="6" font-family="monospace">USB 3.0</text>
+  
+  <!-- DC Jack (right edge) -->
+  <rect x="600" y="22" width="90" height="62" rx="3" fill="#a0b0c0" stroke="#8899aa" stroke-width="1" id="slot-dc_jack"/>
+  <circle cx="645" cy="53" r="12" fill="#222" stroke="#444" stroke-width="2"/>
+  <circle cx="645" cy="53" r="6" fill="#111"/>
+  <circle cx="645" cy="53" r="2" fill="#444"/>
+  <text x="645" y="92" text-anchor="middle" fill="#666" font-size="6" font-family="monospace">DC IN</text>
+  
+  <!-- Keyboard slot (whole keyboard area) -->
+  <rect x="30" y="22" width="435" height="156" rx="5" fill="none" stroke="none" id="slot-laptop_keyboard"/>
+</svg>

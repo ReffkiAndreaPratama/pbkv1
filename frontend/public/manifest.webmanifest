@@ -1,18 +1,91 @@
 {
-  "name": "TechTutor — Adaptive IT Troubleshooting Lab",
+  "name": "TechTutor — IT Troubleshooting Lab",
   "short_name": "TechTutor",
-  "description": "Platform pembelajaran troubleshooting IT adaptif dengan simulasi kasus interaktif, kuis, dan AI tutor.",
+  "description": "Platform pembelajaran troubleshooting IT adaptif dengan simulasi kasus interaktif, bengkel PC/Laptop, kuis adaptif, dan AI tutor.",
   "lang": "id",
-  "start_url": "/",
+  "dir": "ltr",
+  "start_url": "/?source=pwa",
   "scope": "/",
+  "id": "/",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#f6f9fc",
-  "theme_color": "#1f3970",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#060c18",
+  "theme_color": "#1d4ed8",
   "categories": ["education", "productivity"],
+  "prefer_related_applications": false,
   "icons": [
-    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
-  ]
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Simulasi Kasus",
+      "short_name": "Simulasi",
+      "description": "Latihan troubleshooting dengan simulasi kasus interaktif",
+      "url": "/cases?source=shortcut",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Simulasi PC",
+      "short_name": "Simulasi PC",
+      "description": "Simulator perbaikan PC & Laptop dengan game mechanic",
+      "url": "/repair?source=shortcut",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Dashboard",
+      "short_name": "Dashboard",
+      "description": "Lihat progres dan rekomendasi belajar",
+      "url": "/dashboard?source=shortcut",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Dashboard TechTutor — progres dan rekomendasi belajar"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Simulasi PC — bengkel perbaikan hardware interaktif"
+    }
+  ],
+  "related_applications": [],
+  "edge_side_panel": {
+    "preferred_width": 400
+  }
 }

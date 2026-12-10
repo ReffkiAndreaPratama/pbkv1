@@ -1,7 +1,7 @@
 import { Router } from "express";
 import prisma from "../db";
 import { requireAuth } from "../middleware/auth";
-import { updateMasteryFromSimulation } from "../lib/adaptive";
+import { updateMasteryFromSimulation, loadMastery } from "../lib/adaptive";
 import { scoreRepair, repairGradeOf, repairStarsOf } from "../lib/repair-scoring";
 import { addXp, checkAchievements, touchStreak } from "../lib/gamification";
 
@@ -270,6 +270,20 @@ router.post("/jobs/:id/start", async (req: any, res) => {
     res.status(404).json({ error: "Misi perbaikan tidak ditemukan." });
     return;
   }
+
+  // Hard-lock berdasarkan mastery skill
+  const mastery = await prisma.skillMastery.findFirst({ where: { userId, skillId: job.skillId } });
+  const m = mastery?.mastery ?? 0;
+  const isHardLocked = (job.difficulty === "HARD" && m < 0.4) || (job.difficulty === "MEDIUM" && m < 0.25);
+  if (isHardLocked) {
+    res.status(403).json({
+      error: "Misi ini belum terbuka.",
+      reason: `Penguasaan skill kamu masih ${Math.round(m * 100)}%. ` +
+        (job.difficulty === "HARD" ? "Butuh minimal 40% untuk misi SULIT." : "Butuh minimal 25% untuk misi SEDANG."),
+    });
+    return;
+  }
+
   await touchStreak(userId);
   const attempt = await prisma.repairAttempt.create({
     data: {

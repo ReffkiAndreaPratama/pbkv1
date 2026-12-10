@@ -159,7 +159,7 @@ export function RepairIndexPage() {
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-300 opacity-75" />
                 <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-300" />
               </span>
-              Mode praktik langsung · {jobs.length} misi
+              Mode simulasi langsung · {jobs.length} misi
             </div>
 
             <h1 className="mt-4 max-w-xl font-display text-3xl font-extrabold leading-[1.1] tracking-tight sm:text-4xl lg:text-[2.6rem]">
@@ -216,7 +216,7 @@ export function RepairIndexPage() {
                   <span className="h-2 w-2 rounded-full bg-amber-300/80" />
                   <span className="h-2 w-2 rounded-full bg-emerald-400/80" />
                   <span className="ml-2 font-mono-tech text-[9.5px] uppercase tracking-[0.18em] text-slate-400">
-                    workbench.status
+                    simulation.status
                   </span>
                 </div>
                 <span className="rounded-full bg-emerald-400/10 px-2 py-0.5 font-mono-tech text-[9px] font-bold text-emerald-300">
@@ -280,7 +280,7 @@ export function RepairIndexPage() {
               <div className="font-mono-tech text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
                 Fokus keterampilan
               </div>
-              <h2 className="mt-0.5 font-display text-base font-extrabold">Skill yang dilatih di bengkel</h2>
+              <h2 className="mt-0.5 font-display text-base font-extrabold">Skill yang dilatih di simulasi PC</h2>
             </div>
             <button
               type="button"
@@ -396,7 +396,7 @@ export function RepairIndexPage() {
           <EmptyState
             icon={<Wrench className="h-6 w-6" />}
             title="Belum ada misi"
-            description="Misi perbaikan akan muncul setelah data bengkel di-seed."
+            description="Misi perbaikan akan muncul setelah data di-seed."
           />
         ) : visible.length === 0 ? (
           <EmptyState

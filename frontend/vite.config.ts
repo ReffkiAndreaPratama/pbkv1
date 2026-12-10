@@ -19,12 +19,15 @@ export default defineConfig({
     },
   },
   build: {
+    // Target browser modern yang support PWA
+    target: ["es2020", "chrome80", "safari14", "firefox78"],
     rollupOptions: {
       output: {
         manualChunks(id) {
           if (id.includes("node_modules")) {
             if (id.includes("lucide-react")) return "vendor-icons";
-            if (id.includes("sonner")) return "vendor-ui";
+            if (id.includes("recharts")) return "vendor-charts";
+            if (id.includes("sonner") || id.includes("@radix-ui")) return "vendor-ui";
             return "vendor";
           }
         },

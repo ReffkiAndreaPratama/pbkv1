@@ -127,3 +127,21 @@ export async function awardPosttestDone(userId: string, score: number) {
   await addXp(userId, score >= 70 ? 100 : 40);
   await prisma.activityLog.create({ data: { userId, type: "POSTTEST", meta: { score }, points: score >= 70 ? 100 : 40 } });
 }
+
+export async function awardRepairSuccess(userId: string, skillId: string, score: number) {
+  const xp = 35 + Math.round(score / 6);
+  await addXp(userId, xp);
+  await prisma.activityLog.create({ data: { userId, type: "CASE_SUBMIT", refId: skillId, meta: { score, source: "repair" }, points: xp } });
+}
+
+export async function awardRepairFail(userId: string, skillId: string) {
+  await addXp(userId, 8);
+  await prisma.activityLog.create({ data: { userId, type: "CASE_SUBMIT", refId: skillId, meta: { score: 0, source: "repair" }, points: 8 } });
+}
+
+export async function awardStageUp(userId: string, fromStage: string, toStage: string, xp: number) {
+  await addXp(userId, xp);
+  await prisma.activityLog.create({
+    data: { userId, type: "ACHIEVEMENT", meta: { stageUp: true, from: fromStage, to: toStage }, points: xp },
+  });
+}

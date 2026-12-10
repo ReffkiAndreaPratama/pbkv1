@@ -1,7 +1,7 @@
 import { Router } from "express";
 import prisma from "../db";
 import { requireAuth } from "../middleware/auth";
-import { loadMastery, tierOf } from "../lib/adaptive";
+import { loadMastery, tierOf, checkStageReadiness, STAGE_POSTTEST_THRESHOLD, NEXT_STAGE, type Stage } from "../lib/adaptive";
 
 const router = Router();
 router.use(requireAuth);
@@ -9,6 +9,36 @@ router.use(requireAuth);
 router.get("/mastery", async (req: any, res) => {
   const m = await loadMastery(req.user!.id);
   res.json([...m.values()].map((r) => ({ ...r, tier: tierOf(r.mastery) })));
+});
+
+// Stage progression info — dipakai dashboard dan posttest page
+router.get("/stage", async (req: any, res) => {
+  const userId = req.user!.id;
+  const profile = await prisma.learningProfile.findUnique({ where: { userId } });
+  const stage = (profile?.targetLevel ?? "DASAR") as Stage;
+  const readiness = await checkStageReadiness(userId, stage);
+  const threshold = STAGE_POSTTEST_THRESHOLD[stage];
+  const nextStage = NEXT_STAGE[stage];
+  const mastery = await loadMastery(userId);
+
+  res.json({
+    stage,
+    nextStage,
+    pretestDone: profile?.pretestDone ?? false,
+    posttestDone: profile?.posttestDone ?? false,
+    posttestScore: profile?.posttestScore ?? null,
+    avgMastery: Math.round(readiness.avgMastery * 100),
+    threshold: Math.round(threshold * 100),
+    readyForPosttest: readiness.readyForPosttest,
+    skillCount: readiness.skillCount,
+    // per-skill detail
+    skills: [...mastery.values()].map((r) => ({
+      code: r.code,
+      name: r.name,
+      mastery: Math.round(r.mastery * 100),
+      tier: tierOf(r.mastery),
+    })),
+  });
 });
 
 router.get("/achievements", async (req: any, res) => {
