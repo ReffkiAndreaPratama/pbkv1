@@ -9,7 +9,6 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowRight,
-  BookOpen,
   CheckCircle2,
   ChevronRight,
   GraduationCap,
@@ -132,9 +131,9 @@ export function LevelUpModal({ from, to, xp, onClose }: LevelUpModalProps) {
 
 // ------------------------------------------------------------------ stage badge
 const STAGE_META = {
-  DASAR:    { label: "Dasar",    color: "text-sky-300",    bg: "bg-sky-400/10 border-sky-400/25",    icon: Zap },
-  MENENGAH: { label: "Menengah", color: "text-emerald-300", bg: "bg-emerald-400/10 border-emerald-400/25", icon: Layers },
-  MAHIR:    { label: "Mahir",    color: "text-amber-300",  bg: "bg-amber-400/10 border-amber-400/25",  icon: Trophy },
+  DASAR:    { label: "Dasar",    color: "text-sky-300",    bg: "bg-sky-400/10 border-sky-400/25",    icon: Zap,    bar: "bg-sky-400"    },
+  MENENGAH: { label: "Menengah", color: "text-emerald-300", bg: "bg-emerald-400/10 border-emerald-400/25", icon: Layers, bar: "bg-emerald-400" },
+  MAHIR:    { label: "Mahir",    color: "text-amber-300",  bg: "bg-amber-400/10 border-amber-400/25",  icon: Trophy, bar: "bg-amber-400"  },
 };
 
 const TIER_COLOR = {
@@ -195,7 +194,7 @@ export function StageProgress({ data: dataProp, compact = false, className }: St
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-white/10">
             <div
-              className={cn("h-full rounded-full transition-all duration-700", data.readyForPosttest ? "bg-emerald-400" : "bg-sky-400")}
+              className={cn("h-full rounded-full transition-all duration-700", data.readyForPosttest ? "bg-emerald-400" : meta.bar)}
               style={{ width: `${pct}%` }}
             />
           </div>
@@ -295,7 +294,7 @@ export function StageProgress({ data: dataProp, compact = false, className }: St
 
           <div className="mt-3 h-3 overflow-hidden rounded-full bg-white/10">
             <div
-              className={cn("h-full rounded-full transition-all duration-700", data.readyForPosttest ? "bg-emerald-400" : meta.color.replace("text-", "bg-"))}
+              className={cn("h-full rounded-full transition-all duration-700", data.readyForPosttest ? "bg-emerald-400" : meta.bar)}
               style={{ width: `${pct}%` }}
             />
           </div>

@@ -363,6 +363,14 @@ export function PosttestPage() {
       setPhase("done");
       try { const me = await api.get<SessionUser>("/api/auth/me"); setUser(me); } catch { /* best effort */ }
       toast.success(res.stageUp ? `🎉 Naik ke stage ${res.newStage}!` : "Posttest selesai!");
+      // Set modal level-up jika naik stage
+      if (res.stageUp && res.newStage) {
+        setLevelUpModal({
+          from: readiness?.stage ?? "DASAR",
+          to: res.newStage,
+          xp: res.newStage === "MENENGAH" ? 150 : res.newStage === "MAHIR" ? 300 : 100,
+        });
+      }
       // Refresh readiness untuk reflect stage baru
       const newReadiness = await api.get<StageData>("/api/progress/stage").catch(() => null);
       if (newReadiness) setReadiness(newReadiness);
@@ -497,11 +505,11 @@ export function PosttestPage() {
           }}
           navigate={navigate}
         />
-        {result.stageUp && result.newStage && (
+        {levelUpModal && (
           <LevelUpModal
-            from={readiness?.stage ?? ""}
-            to={result.newStage}
-            xp={result.newStage === "MENENGAH" ? 150 : result.newStage === "MAHIR" ? 300 : 100}
+            from={levelUpModal.from}
+            to={levelUpModal.to}
+            xp={levelUpModal.xp}
             onClose={() => setLevelUpModal(null)}
           />
         )}

@@ -17,6 +17,7 @@ const ROUTE_TITLES: { match: RegExp; title: string }[] = [
   { match: /^\/profile$/, title: "Profil Saya" },
   { match: /^\/adaptive$/, title: "Kuis Adaptif" },
   { match: /^\/ai$/, title: "AI Tutor" },
+  { match: /^\/ai$/, title: "AI Tutor" },
   { match: /^\/cases$/, title: "Simulasi Kasus" },
   { match: /^\/cases\/.+/, title: "Detail Kasus" },
   { match: /^\/repair$/, title: "Simulasi PC" },

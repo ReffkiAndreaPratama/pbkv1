@@ -1,9 +1,9 @@
 import { Router } from "express";
 import prisma from "../db";
 import { requireAuth } from "../middleware/auth";
-import { updateMasteryFromSimulation, loadMastery } from "../lib/adaptive";
+import { updateMasteryFromSimulation } from "../lib/adaptive";
 import { scoreRepair, repairGradeOf, repairStarsOf } from "../lib/repair-scoring";
-import { addXp, checkAchievements, touchStreak } from "../lib/gamification";
+import { checkAchievements, touchStreak, awardRepairSuccess, awardRepairFail } from "../lib/gamification";
 
 const router = Router();
 router.use(requireAuth);
@@ -184,17 +184,14 @@ async function completeAttempt(
     update: { mastery: newM, attempts: { increment: 1 }, successes: success ? { increment: 1 } : undefined },
   });
 
-  const xpGained = success ? 35 + Math.round(result.score / 6) : 8;
-  await addXp(attempt.userId, xpGained);
-  await prisma.activityLog.create({
-    data: {
-      userId: attempt.userId,
-      type: "CASE_SUBMIT",
-      refId: attempt.job.skillId,
-      meta: { mode: "REPAIR", jobId: attempt.jobId, score: result.score, success },
-      points: xpGained,
-    },
-  });
+  const xpGained = success
+    ? 35 + Math.round(result.score / 6)
+    : 8;
+  if (success) {
+    await awardRepairSuccess(attempt.userId, attempt.job.skillId, result.score);
+  } else {
+    await awardRepairFail(attempt.userId, attempt.job.skillId);
+  }
   await checkAchievements(attempt.userId);
 
   return { state: attemptState(updated), result: { ...result, success, xpGained, timeSec } };
