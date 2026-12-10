@@ -51,7 +51,19 @@ export async function requireAdmin(req: Request, res: Response, next: NextFuncti
       res.status(403).json({ error: "Admin access required." });
       return;
     }
-    void prisma; // keep import used
+    void prisma;
+    next();
+  });
+}
+
+/** INSTRUCTOR atau ADMIN — boleh kelola konten pembelajaran */
+export function requireInstructor(req: Request, res: Response, next: NextFunction): void {
+  requireAuth(req, res, () => {
+    if (!req.user) return;
+    if (req.user.role !== "ADMIN" && req.user.role !== "INSTRUCTOR") {
+      res.status(403).json({ error: "Instructor access required." });
+      return;
+    }
     next();
   });
 }

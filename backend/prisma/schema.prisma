@@ -13,6 +13,7 @@ datasource db {
 
 enum Role {
   USER
+  INSTRUCTOR
   ADMIN
 }
 
@@ -140,13 +141,14 @@ model SkillMastery {
 }
 
 model Material {
-  id       String  @id @default(cuid())
+  id       String      @id @default(cuid())
   skillId  String
   title    String
   summary  String
   content  String
-  order    Int     @default(0)
-  isActive Boolean @default(true)
+  order    Int         @default(0)
+  stage    TargetLevel @default(DASAR)
+  isActive Boolean     @default(true)
   imageUrl String?
   videoUrl String?
   links    Json?

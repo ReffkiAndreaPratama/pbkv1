@@ -235,4 +235,43 @@ router.post("/cases", async (req, res) => {
   res.status(201).json({ ...c, attemptCount: 0 });
 });
 
+// ---------------------------------------------------------------- User role management (ADMIN only)
+router.put("/users/:id/role", async (req, res) => {
+  const { role } = req.body as { role: string };
+  if (!["USER", "INSTRUCTOR", "ADMIN"].includes(role)) {
+    res.status(422).json({ error: "Role tidak valid. Gunakan: USER, INSTRUCTOR, atau ADMIN." });
+    return;
+  }
+  const user = await prisma.user.findUnique({ where: { id: req.params.id } });
+  if (!user) { res.status(404).json({ error: "User tidak ditemukan." }); return; }
+  const updated = await prisma.user.update({
+    where: { id: req.params.id },
+    data: { role: role as "USER" | "INSTRUCTOR" | "ADMIN" },
+    select: { id: true, name: true, email: true, role: true },
+  });
+  res.json(updated);
+});
+
+// Tambah instructor baru oleh admin
+router.post("/instructors", async (req, res) => {
+  const { userId } = req.body as { userId: string };
+  if (!userId) { res.status(422).json({ error: "userId wajib diisi." }); return; }
+  const updated = await prisma.user.update({
+    where: { id: userId },
+    data: { role: "INSTRUCTOR" },
+    select: { id: true, name: true, email: true, role: true },
+  });
+  res.json(updated);
+});
+
+// Daftar instructor
+router.get("/instructors", async (_req, res) => {
+  const instructors = await prisma.user.findMany({
+    where: { role: "INSTRUCTOR" },
+    select: { id: true, name: true, email: true, createdAt: true },
+    orderBy: { createdAt: "desc" },
+  });
+  res.json(instructors);
+});
+
 export default router;

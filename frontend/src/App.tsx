@@ -37,6 +37,11 @@ import { AdminQuestionsPage } from "@/pages/admin/questions";
 import { AdminMaterialsPage } from "@/pages/admin/materials";
 import { AdminSkillsPage } from "@/pages/admin/skills";
 import { AdminProgressPage } from "@/pages/admin/progress";
+import { InstructorDashboardPage } from "@/pages/instructor/dashboard";
+import { InstructorMaterialsPage } from "@/pages/instructor/materials";
+import { InstructorQuestionsPage } from "@/pages/instructor/questions";
+import { InstructorCasesPage } from "@/pages/instructor/cases";
+import { InstructorRepairJobsPage } from "@/pages/instructor/repair-jobs";
 import { NotFoundPage } from "@/pages/not-found";
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
@@ -55,9 +60,10 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-function RequireRole({ role, children }: { role: "ADMIN"; children: React.ReactNode }) {
+function RequireRole({ role, children }: { role: "ADMIN" | "INSTRUCTOR"; children: React.ReactNode }) {
   const { user } = useAuth();
-  if (user?.role !== role) return <Navigate to="/dashboard" replace />;
+  if (role === "ADMIN" && user?.role !== "ADMIN") return <Navigate to="/dashboard" replace />;
+  if (role === "INSTRUCTOR" && user?.role !== "ADMIN" && user?.role !== "INSTRUCTOR") return <Navigate to="/dashboard" replace />;
   return <>{children}</>;
 }
 
@@ -133,6 +139,12 @@ export default function App() {
             <Route path="/admin/materials" element={<RequireRole role="ADMIN"><AdminMaterialsPage /></RequireRole>} />
             <Route path="/admin/skills" element={<RequireRole role="ADMIN"><AdminSkillsPage /></RequireRole>} />
             <Route path="/admin/progress" element={<RequireRole role="ADMIN"><AdminProgressPage /></RequireRole>} />
+            {/* Instructor panel */}
+            <Route path="/instructor" element={<RequireRole role="INSTRUCTOR"><InstructorDashboardPage /></RequireRole>} />
+            <Route path="/instructor/materials" element={<RequireRole role="INSTRUCTOR"><InstructorMaterialsPage /></RequireRole>} />
+            <Route path="/instructor/questions" element={<RequireRole role="INSTRUCTOR"><InstructorQuestionsPage /></RequireRole>} />
+            <Route path="/instructor/cases" element={<RequireRole role="INSTRUCTOR"><InstructorCasesPage /></RequireRole>} />
+            <Route path="/instructor/repair-jobs" element={<RequireRole role="INSTRUCTOR"><InstructorRepairJobsPage /></RequireRole>} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

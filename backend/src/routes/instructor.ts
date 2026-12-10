@@ -1,0 +1,280 @@
+/**
+ * Instructor routes — panel kelola konten pembelajaran.
+ * Dapat diakses oleh INSTRUCTOR dan ADMIN.
+ * TIDAK bisa akses: data user, ubah role, reset progres user.
+ */
+import { Router } from "express";
+import { z } from "zod";
+import prisma from "../db";
+import { requireAuth, requireInstructor } from "../middleware/auth";
+
+const router = Router();
+router.use(requireAuth, requireInstructor);
+
+// ---------------------------------------------------------------- Skills (read-only untuk instructor)
+router.get("/skills", async (_req, res) => {
+  const skills = await prisma.skill.findMany({
+    orderBy: { code: "asc" },
+    include: {
+      _count: { select: { materials: true, cases: true, questions: true, repairJobs: true } },
+    },
+  });
+  res.json(skills.map((s) => ({
+    id: s.id, code: s.code, name: s.name, description: s.description,
+    materialCount: s._count.materials,
+    caseCount: s._count.cases,
+    questionCount: s._count.questions,
+    repairJobCount: s._count.repairJobs,
+  })));
+});
+
+// ---------------------------------------------------------------- Materials
+router.get("/materials", async (_req, res) => {
+  const materials = await prisma.material.findMany({
+    include: {
+      skill: { select: { id: true, code: true, name: true } },
+      _count: { select: { materialRead: true } },
+    },
+    orderBy: [{ skill: { code: "asc" } }, { stage: "asc" }, { order: "asc" }],
+  });
+  res.json(materials.map((m) => ({ ...m, readCount: m._count.materialRead })));
+});
+
+router.get("/materials/:id", async (req, res) => {
+  const m = await prisma.material.findUnique({ where: { id: req.params.id }, include: { skill: true } });
+  if (!m) { res.status(404).json({ error: "Material not found." }); return; }
+  res.json(m);
+});
+
+const materialSchema = z.object({
+  skillId:  z.string(),
+  title:    z.string().min(3).max(200),
+  summary:  z.string().min(1),
+  content:  z.string().min(1),
+  order:    z.number().int().min(0).optional(),
+  stage:    z.enum(["DASAR", "MENENGAH", "MAHIR"]).optional(),
+  isActive: z.boolean().optional(),
+  imageUrl: z.string().url().nullable().optional(),
+  videoUrl: z.string().url().nullable().optional(),
+  links:    z.any().optional(),
+});
+
+router.post("/materials", async (req, res) => {
+  const data = materialSchema.parse(req.body);
+  const m = await prisma.material.create({
+    data: {
+      skillId:  data.skillId,
+      title:    data.title,
+      summary:  data.summary,
+      content:  data.content,
+      order:    data.order ?? 0,
+      stage:    data.stage ?? "DASAR",
+      isActive: data.isActive ?? true,
+      imageUrl: data.imageUrl ?? null,
+      videoUrl: data.videoUrl ?? null,
+      links:    data.links ?? null,
+    },
+    include: { skill: { select: { id: true, code: true, name: true } } },
+  });
+  res.status(201).json(m);
+});
+
+router.put("/materials/:id", async (req, res) => {
+  const data = materialSchema.partial().parse(req.body);
+  const m = await prisma.material.update({
+    where: { id: req.params.id },
+    data: {
+      ...(data.skillId  !== undefined && { skillId:  data.skillId }),
+      ...(data.title    !== undefined && { title:    data.title }),
+      ...(data.summary  !== undefined && { summary:  data.summary }),
+      ...(data.content  !== undefined && { content:  data.content }),
+      ...(data.order    !== undefined && { order:    data.order }),
+      ...(data.stage    !== undefined && { stage:    data.stage }),
+      ...(data.isActive !== undefined && { isActive: data.isActive }),
+      ...(data.imageUrl !== undefined && { imageUrl: data.imageUrl }),
+      ...(data.videoUrl !== undefined && { videoUrl: data.videoUrl }),
+      ...(data.links    !== undefined && { links:    data.links }),
+    },
+    include: { skill: { select: { id: true, code: true, name: true } } },
+  });
+  res.json(m);
+});
+
+router.delete("/materials/:id", async (req, res) => {
+  await prisma.materialRead.deleteMany({ where: { materialId: req.params.id } });
+  await prisma.material.delete({ where: { id: req.params.id } });
+  res.json({ ok: true });
+});
+
+// ---------------------------------------------------------------- Questions (Soal Kuis)
+router.get("/questions", async (req, res) => {
+  const { skillId, phase, difficulty } = req.query as Record<string, string>;
+  const where: any = {};
+  if (skillId) where.skillId = skillId;
+  if (difficulty && ["EASY","MEDIUM","HARD"].includes(difficulty)) where.difficulty = difficulty;
+
+  const questions = await prisma.question.findMany({
+    where,
+    include: { skill: { select: { code: true, name: true } } },
+    orderBy: [{ difficulty: "asc" }, { skill: { code: "asc" } }],
+  });
+
+  const filtered = phase
+    ? questions.filter((q) => ((q.phases as string[]) ?? []).includes(phase.toUpperCase()))
+    : questions;
+
+  res.json(filtered);
+});
+
+router.get("/questions/:id", async (req, res) => {
+  const q = await prisma.question.findUnique({ where: { id: req.params.id }, include: { skill: true } });
+  if (!q) { res.status(404).json({ error: "Question not found." }); return; }
+  res.json(q);
+});
+
+const questionSchema = z.object({
+  skillId:     z.string(),
+  prompt:      z.string().min(5),
+  options:     z.array(z.object({ key: z.string(), text: z.string() })).min(2).max(6),
+  correctKeys: z.array(z.string()).min(1),
+  difficulty:  z.enum(["EASY", "MEDIUM", "HARD"]),
+  phases:      z.array(z.enum(["PRETEST", "POSTTEST", "ADAPTIVE"])).min(1),
+  explanation: z.string().min(1),
+  imageUrl:    z.string().url().nullable().optional(),
+  videoUrl:    z.string().url().nullable().optional(),
+  isActive:    z.boolean().optional(),
+});
+
+router.post("/questions", async (req, res) => {
+  const data = questionSchema.parse(req.body);
+  const q = await prisma.question.create({
+    data: {
+      skillId:     data.skillId,
+      prompt:      data.prompt,
+      options:     data.options,
+      correctKeys: data.correctKeys,
+      difficulty:  data.difficulty,
+      phases:      data.phases,
+      explanation: data.explanation,
+      imageUrl:    data.imageUrl ?? null,
+      videoUrl:    data.videoUrl ?? null,
+      isActive:    data.isActive ?? true,
+    },
+    include: { skill: { select: { code: true, name: true } } },
+  });
+  res.status(201).json(q);
+});
+
+router.put("/questions/:id", async (req, res) => {
+  const data = questionSchema.partial().parse(req.body);
+  const q = await prisma.question.update({
+    where: { id: req.params.id },
+    data: {
+      ...(data.skillId     !== undefined && { skillId:     data.skillId }),
+      ...(data.prompt      !== undefined && { prompt:      data.prompt }),
+      ...(data.options     !== undefined && { options:     data.options }),
+      ...(data.correctKeys !== undefined && { correctKeys: data.correctKeys }),
+      ...(data.difficulty  !== undefined && { difficulty:  data.difficulty }),
+      ...(data.phases      !== undefined && { phases:      data.phases }),
+      ...(data.explanation !== undefined && { explanation: data.explanation }),
+      ...(data.imageUrl    !== undefined && { imageUrl:    data.imageUrl }),
+      ...(data.videoUrl    !== undefined && { videoUrl:    data.videoUrl }),
+      ...(data.isActive    !== undefined && { isActive:    data.isActive }),
+    },
+  });
+  res.json(q);
+});
+
+router.delete("/questions/:id", async (req, res) => {
+  await prisma.quizAnswer.deleteMany({ where: { questionId: req.params.id } });
+  await prisma.question.delete({ where: { id: req.params.id } });
+  res.json({ ok: true });
+});
+
+// ---------------------------------------------------------------- Simulation Cases
+router.get("/cases", async (_req, res) => {
+  const cases = await prisma.caseModel.findMany({
+    include: {
+      skill: true,
+      _count: { select: { attempts: true, nodes: true } },
+    },
+    orderBy: { order: "asc" },
+  });
+  res.json(cases.map((c) => ({
+    id: c.id, title: c.title, scenario: c.scenario, difficulty: c.difficulty,
+    skill: c.skill, targetSteps: c.targetSteps, expectedTimeSec: c.expectedTimeSec,
+    isActive: c.isActive, order: c.order, createdAt: c.createdAt,
+    attemptCount: c._count.attempts, nodeCount: c._count.nodes,
+  })));
+});
+
+router.put("/cases/:id", async (req, res) => {
+  const { isActive, difficulty, title, scenario, targetSteps, expectedTimeSec } = req.body;
+  const data: any = {};
+  if (typeof isActive === "boolean") data.isActive = isActive;
+  if (difficulty && ["EASY","MEDIUM","HARD"].includes(difficulty)) data.difficulty = difficulty;
+  if (typeof title === "string" && title.trim()) data.title = title.trim();
+  if (typeof scenario === "string") data.scenario = scenario;
+  if (typeof targetSteps === "number") data.targetSteps = targetSteps;
+  if (typeof expectedTimeSec === "number") data.expectedTimeSec = expectedTimeSec;
+  const updated = await prisma.caseModel.update({ where: { id: req.params.id }, data, include: { skill: true } });
+  res.json(updated);
+});
+
+// ---------------------------------------------------------------- Repair Jobs
+router.get("/repair-jobs", async (_req, res) => {
+  const jobs = await prisma.repairJob.findMany({
+    include: {
+      skill: true,
+      _count: { select: { attempts: true, components: true } },
+    },
+    orderBy: { order: "asc" },
+  });
+  res.json(jobs.map((j) => ({
+    id: j.id, title: j.title, symptom: j.symptom, deviceType: j.deviceType,
+    difficulty: j.difficulty, timeLimitSec: j.timeLimitSec, maxHearts: j.maxHearts,
+    isActive: j.isActive, order: j.order, skill: j.skill,
+    attemptCount: j._count.attempts, componentCount: j._count.components,
+  })));
+});
+
+router.put("/repair-jobs/:id", async (req, res) => {
+  const { isActive, difficulty, title, symptom, timeLimitSec, maxHearts } = req.body;
+  const data: any = {};
+  if (typeof isActive === "boolean") data.isActive = isActive;
+  if (difficulty && ["EASY","MEDIUM","HARD"].includes(difficulty)) data.difficulty = difficulty;
+  if (typeof title === "string" && title.trim()) data.title = title.trim();
+  if (typeof symptom === "string") data.symptom = symptom;
+  if (typeof timeLimitSec === "number") data.timeLimitSec = timeLimitSec;
+  if (typeof maxHearts === "number") data.maxHearts = maxHearts;
+  const updated = await prisma.repairJob.update({ where: { id: req.params.id }, data, include: { skill: true } });
+  res.json(updated);
+});
+
+// ---------------------------------------------------------------- Stats ringkasan konten (bukan user)
+router.get("/content-stats", async (_req, res) => {
+  const [matCount, qCount, caseCount, repairCount, skillCount] = await Promise.all([
+    prisma.material.count(),
+    prisma.question.count({ where: { isActive: true } }),
+    prisma.caseModel.count({ where: { isActive: true } }),
+    prisma.repairJob.count({ where: { isActive: true } }),
+    prisma.skill.count(),
+  ]);
+
+  const matByStage = await prisma.material.groupBy({ by: ["stage"], _count: true });
+  const qByPhase = await prisma.question.findMany({ where: { isActive: true }, select: { phases: true } });
+  const phaseCounts: Record<string, number> = { PRETEST: 0, POSTTEST: 0, ADAPTIVE: 0 };
+  for (const q of qByPhase) {
+    for (const p of (q.phases as string[]) ?? []) {
+      if (p in phaseCounts) phaseCounts[p]++;
+    }
+  }
+
+  res.json({
+    skillCount, matCount, qCount, caseCount, repairCount,
+    materialsByStage: Object.fromEntries(matByStage.map((r) => [r.stage, r._count])),
+    questionsByPhase: phaseCounts,
+  });
+});
+
+export default router;

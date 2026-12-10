@@ -8,9 +8,26 @@ router.use(requireAuth);
 
 router.get("/", async (req: any, res) => {
   const skillId = req.query.skillId as string | undefined;
-  const where = skillId ? { isActive: true, skillId } : { isActive: true };
-  const materials = await prisma.material.findMany({ where, include: { skill: { select: { id: true, code: true, name: true } } }, orderBy: [{ order: "asc" }] });
-  const reads = await prisma.materialRead.findMany({ where: { userId: req.user!.id } });
+  const userId  = req.user!.id;
+
+  // Ambil stage aktif user untuk filter materi
+  const profile = await prisma.learningProfile.findUnique({ where: { userId } });
+  const userStage = profile?.targetLevel ?? "DASAR";
+
+  // Tentukan stage yang terbuka: DASAR selalu terbuka, MENENGAH butuh pretestDone, MAHIR butuh posttest lulus
+  const stageOrder = ["DASAR", "MENENGAH", "MAHIR"];
+  const userStageIdx = stageOrder.indexOf(userStage);
+  const allowedStages = stageOrder.slice(0, userStageIdx + 1); // semua stage ≤ stage aktif
+
+  const where: any = { isActive: true, stage: { in: allowedStages } };
+  if (skillId) where.skillId = skillId;
+
+  const materials = await prisma.material.findMany({
+    where,
+    include: { skill: { select: { id: true, code: true, name: true } } },
+    orderBy: [{ stage: "asc" }, { order: "asc" }],
+  });
+  const reads = await prisma.materialRead.findMany({ where: { userId } });
   const readSet = new Set(reads.map((r) => r.materialId));
   res.json(materials.map((m) => ({ ...m, completed: readSet.has(m.id) })));
 });

@@ -15,6 +15,7 @@ import materialsRoutes from "./routes/materials";
 import aiRoutes from "./routes/ai";
 import progressRoutes from "./routes/progress";
 import adminRoutes from "./routes/admin";
+import instructorRoutes from "./routes/instructor";
 
 const app = express();
 
@@ -52,6 +53,7 @@ app.use("/api/materials", materialsRoutes);
 app.use("/api/ai", aiRoutes);
 app.use("/api/progress", progressRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/instructor", instructorRoutes);
 
 // 404
 app.use((_req, res) => { res.status(404).json({ error: "Not found" }); });

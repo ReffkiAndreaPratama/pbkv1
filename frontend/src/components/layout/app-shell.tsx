@@ -2,7 +2,7 @@ import { Outlet, NavLink, useNavigate, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { ChevronRight, Flame, LayoutDashboard, LogOut, Medal, Menu, Trophy, X, UserRound, Activity, Zap } from "lucide-react";
 import { cn, formatNumber } from "@/lib/utils";
-import { adminNavItems, bottomNav, navItems } from "./nav";
+import { adminNavItems, bottomNav, navItems, instructorNavItems } from "./nav";
 import { Logo } from "./logo";
 import { useAuth } from "@/lib/auth";
 import { useJalur, jalurLabel } from "@/lib/learning-path";
@@ -43,6 +43,7 @@ export function AppShell() {
   const [navigating, setNavigating] = useState(false);
   const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
   const isAdmin = user?.role === "ADMIN";
+  const isInstructor = user?.role === "INSTRUCTOR";
 
   useEffect(() => {
     const sync = () => setOnline(navigator.onLine);
@@ -101,6 +102,18 @@ export function AppShell() {
             <>
               <span className="nav-label mt-6">ADMIN</span>
               {adminNavItems.map((item) => (
+                <NavLink className={linkClass} end={item.end} key={item.path} to={item.path}>
+                  <item.icon size={19} />
+                  <span>{item.title}</span>
+                </NavLink>
+              ))}
+            </>
+          )}
+
+          {isInstructor && (
+            <>
+              <span className="nav-label mt-6">INSTRUKTUR</span>
+              {instructorNavItems.map((item) => (
                 <NavLink className={linkClass} end={item.end} key={item.path} to={item.path}>
                   <item.icon size={19} />
                   <span>{item.title}</span>
