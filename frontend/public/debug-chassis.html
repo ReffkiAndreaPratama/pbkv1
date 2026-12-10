@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Debug Chassis Hotspot</title>
+<style>
+  body { margin: 0; background: #060c18; color: #fff; font-family: monospace; padding: 16px; }
+  h2 { color: #34d399; margin: 24px 0 8px; }
+  .panel { position: relative; display: inline-block; width: 100%; max-width: 700px; }
+  .panel img { width: 100%; height: auto; display: block; border: 1px solid #1e3050; border-radius: 8px; }
+  .hotspot {
+    position: absolute;
+    border: 2px solid rgba(251,191,36,0.7);
+    background: rgba(251,191,36,0.15);
+    border-radius: 4px;
+    display: flex;
+    align-items: flex-end;
+    padding: 2px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .hotspot:hover { background: rgba(251,191,36,0.35); border-color: #fbbf24; }
+  .hotspot label {
+    background: rgba(0,0,0,0.75);
+    color: #fbbf24;
+    font-size: 8px;
+    padding: 1px 3px;
+    border-radius: 2px;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .info { color: #64748b; font-size: 11px; margin-bottom: 24px; }
+</style>
+</head>
+<body>
+<h1 style="color:#34d399">🔧 Debug Chassis Hotspot</h1>
+<p class="info">Hover hotspot untuk verifikasi posisi. Kuning = hotspot. Buka DevTools console untuk koordinat.</p>
+
+<h2>PC Tower (500×630)</h2>
+<div class="panel" id="pc-panel">
+  <img src="/assets/repair/pc-tower.svg" alt="PC Tower">
+</div>
+
+<h2>Laptop Lid (700×500)</h2>
+<div class="panel" id="lid-panel">
+  <img src="/assets/repair/laptop-open.svg" alt="Laptop Lid">
+</div>
+
+<h2>Laptop Base (700×280)</h2>
+<div class="panel" id="base-panel">
+  <img src="/assets/repair/laptop-base.svg" alt="Laptop Base">
+</div>
+
+<h2>Laptop Internals (700×220)</h2>
+<div class="panel" id="int-panel">
+  <img src="/assets/repair/laptop-internals.svg" alt="Laptop Internals">
+</div>
+
+<script>
+const PC_HOTSPOTS = [
+  { slot:"mobo",          left:4,  top:8,  w:69, h:68 },
+  { slot:"cpu",           left:6,  top:17, w:26, h:21 },
+  { slot:"fan",           left:6,  top:17, w:26, h:21 },
+  { slot:"ram",           left:35, top:9,  w:15, h:29 },
+  { slot:"cmos",          left:48, top:50, w:8,  h:8  },
+  { slot:"gpu",           left:4,  top:47, w:65, h:13 },
+  { slot:"nic",           left:4,  top:63, w:28, h:6  },
+  { slot:"psu",           left:4,  top:79, w:44, h:16 },
+  { slot:"hdd",           left:50, top:71, w:24, h:13 },
+  { slot:"cable_power",   left:59, top:9,  w:12, h:6  },
+  { slot:"power_button",  left:77, top:7,  w:21, h:4  },
+  { slot:"usb_port",      left:77, top:25, w:21, h:4  },
+  { slot:"cable_usb",     left:57, top:16, w:12, h:5  },
+  { slot:"cable_display", left:57, top:23, w:12, h:5  },
+  { slot:"cable_lan",     left:57, top:30, w:12, h:5  },
+  { slot:"cable_data",    left:57, top:37, w:12, h:5  },
+  { slot:"cable_sata_power",left:57,top:44,w:12, h:5  },
+];
+const LID_HOTSPOTS = [
+  { slot:"lcd",       left:6.5,top:7,  w:87, h:74 },
+  { slot:"webcam",    left:48, top:1.5,w:4,  h:7  },
+  { slot:"lcd_cable", left:43, top:83, w:13, h:7  },
+  { slot:"hinge",     left:4,  top:85, w:12, h:6  },
+];
+const BASE_HOTSPOTS = [
+  { slot:"laptop_keyboard",left:4, top:8,  w:62, h:56 },
+  { slot:"touchpad",       left:33,top:66, w:19, h:29 },
+  { slot:"speaker",        left:4, top:70, w:13, h:24 },
+  { slot:"power_button",   left:73,top:8,  w:13, h:19 },
+  { slot:"usb_port",       left:70,top:29, w:13, h:19 },
+  { slot:"dc_jack",        left:86,top:8,  w:13, h:22 },
+];
+const INT_HOTSPOTS = [
+  { slot:"battery",         left:3,  top:9,  w:19, h:82 },
+  { slot:"ram_sodimm",      left:24, top:9,  w:7,  h:82 },
+  { slot:"ssd",             left:33, top:9,  w:7,  h:82 },
+  { slot:"keyboard_ribbon", left:43, top:9,  w:6,  h:82 },
+  { slot:"touchpad_ribbon", left:51, top:9,  w:6,  h:82 },
+  { slot:"laptop_fan",      left:59, top:9,  w:9,  h:82 },
+  { slot:"thermal_paste",   left:70, top:9,  w:6,  h:41 },
+  { slot:"wifi_card",       left:70, top:54, w:6,  h:41 },
+  { slot:"wifi_antenna",    left:78, top:9,  w:6,  h:41 },
+];
+
+function addHotspots(panelId, hotspots) {
+  const panel = document.getElementById(panelId);
+  hotspots.forEach(h => {
+    const el = document.createElement('div');
+    el.className = 'hotspot';
+    el.style.left   = h.left + '%';
+    el.style.top    = h.top  + '%';
+    el.style.width  = h.w    + '%';
+    el.style.height = h.h    + '%';
+    el.innerHTML = `<label>${h.slot}</label>`;
+    el.onclick = () => console.log(JSON.stringify(h));
+    panel.appendChild(el);
+  });
+}
+
+addHotspots('pc-panel',   PC_HOTSPOTS);
+addHotspots('lid-panel',  LID_HOTSPOTS);
+addHotspots('base-panel', BASE_HOTSPOTS);
+addHotspots('int-panel',  INT_HOTSPOTS);
+</script>
+</body>
+</html>

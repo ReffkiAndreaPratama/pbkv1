@@ -17,7 +17,25 @@ import progressRoutes from "./routes/progress";
 import adminRoutes from "./routes/admin";
 
 const app = express();
-app.use(cors({ origin: true, credentials: true }));
+
+// CORS: izinkan localhost dev + domain Vercel production + env FRONTEND_URL
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://localhost:3000",
+  config.frontendUrl,
+  // Vercel domain pattern
+  /https:\/\/.*\.vercel\.app$/,
+];
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true); // server-to-server / curl
+    const allowed = allowedOrigins.some((o) =>
+      typeof o === "string" ? o === origin : o.test(origin)
+    );
+    callback(null, allowed);
+  },
+  credentials: true,
+}));
 app.use(express.json());
 
 app.get("/api/health", (_req, res) => {

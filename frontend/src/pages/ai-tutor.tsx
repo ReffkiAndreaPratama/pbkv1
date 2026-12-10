@@ -293,33 +293,53 @@ export function AiTutorPage() {
 
               {/* Provider status panel */}
               {providerStatus && (
-                <div className="m-4 rounded-xl border border-white/10 bg-white/[0.03] p-3">
-                  <div className="mb-2 font-mono text-[9px] font-bold uppercase tracking-widest text-slate-500">
-                    Status Provider AI
+                <div className="m-4 space-y-3">
+                  {/* Status */}
+                  <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+                    <div className="mb-2 font-mono text-[9px] font-bold uppercase tracking-widest text-slate-500">Status Provider</div>
+                    <div className="space-y-1.5">
+                      {Object.entries(providerStatus.configured).map(([name, configured]) => {
+                        const meta = PROVIDER_META[name] ?? PROVIDER_META.mock;
+                        const rl = providerStatus.rateLimited[name as keyof typeof providerStatus.rateLimited];
+                        return (
+                          <div key={name} className="flex items-center justify-between gap-2">
+                            <span className={cn("font-mono text-[10px] font-semibold", meta.color)}>{meta.label}</span>
+                            <span className={cn("rounded-full px-2 py-0.5 font-mono text-[8px] font-bold", rl ? "bg-rose-400/10 text-rose-400" : configured ? "bg-emerald-400/10 text-emerald-400" : "bg-slate-400/10 text-slate-500")}>
+                              {rl ? "rate-limited" : configured ? "✓ aktif" : "belum ada key"}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
-                  <div className="space-y-1.5">
-                    {Object.entries(providerStatus.configured).map(([name, configured]) => {
-                      const meta = PROVIDER_META[name] ?? PROVIDER_META.mock;
-                      const rl   = providerStatus.rateLimited[name as keyof typeof providerStatus.rateLimited];
-                      return (
-                        <div key={name} className="flex items-center justify-between gap-2">
-                          <span className={cn("font-mono text-[10px] font-semibold", meta.color)}>{meta.label}</span>
-                          <span className={cn(
-                            "rounded-full px-2 py-0.5 font-mono text-[8px] font-bold",
-                            rl         ? "bg-rose-400/10 text-rose-400"
-                            : configured ? "bg-emerald-400/10 text-emerald-400"
-                            :              "bg-slate-400/10 text-slate-500"
-                          )}>
-                            {rl ? "rate-limited" : configured ? "aktif" : "belum dikonfigurasi"}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
+
+                  {/* Cara dapat API key */}
                   {activeProviders.length === 0 && (
-                    <p className="mt-2 font-mono text-[9px] leading-relaxed text-slate-500">
-                      Tambahkan GEMINI_API_KEY, GROQ_API_KEY, atau OPENROUTER_API_KEY di file <code>.env</code> backend untuk mengaktifkan LLM nyata.
-                    </p>
+                    <div className="rounded-xl border border-amber-400/20 bg-amber-400/5 p-3">
+                      <div className="mb-2 font-mono text-[9px] font-bold uppercase tracking-widest text-amber-400">
+                        Aktifkan LLM Nyata (Gratis)
+                      </div>
+                      <div className="space-y-2.5">
+                        {[
+                          { name: "Gemini Flash", limit: "1500 req/hari", url: "https://aistudio.google.com/app/apikey", env: "GEMINI_API_KEY", color: "text-blue-300" },
+                          { name: "Groq Llama", limit: "14400 req/hari", url: "https://console.groq.com/keys", env: "GROQ_API_KEY", color: "text-orange-300" },
+                          { name: "OpenRouter", limit: "200 req/hari", url: "https://openrouter.ai/settings/keys", env: "OPENROUTER_API_KEY", color: "text-violet-300" },
+                        ].map((p) => (
+                          <div key={p.name} className="rounded-lg border border-white/8 bg-white/[0.03] p-2.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className={cn("font-mono text-[10px] font-bold", p.color)}>{p.name}</span>
+                              <span className="font-mono text-[8px] text-slate-500">{p.limit}</span>
+                            </div>
+                            <div className="mt-1 font-mono text-[9px] text-slate-400">
+                              1. Buka: <span className="text-sky-400 underline cursor-pointer" onClick={() => window.open(p.url, "_blank")}>{p.url.replace("https://", "")}</span>
+                            </div>
+                            <div className="font-mono text-[9px] text-slate-400">
+                              2. Buat API key → isi <code className="text-emerald-400">{p.env}</code> di backend <code>.env</code>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
                   )}
                 </div>
               )}
