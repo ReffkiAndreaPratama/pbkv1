@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Eye, EyeOff, Pencil, Plus, Search, Trash2, Wrench } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Cpu, Eye, EyeOff, Pencil, Plus, Search, Settings2, Trash2, Wrench } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { PageLoader, EmptyState } from "@/components/ui/feedback";
@@ -108,6 +109,7 @@ export function InstructorRepairJobsPage() {
               </div>
               <div className="flex shrink-0 gap-1">
                 <button onClick={() => openEdit(j)} title="Edit misi" className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted"><Pencil className="h-3.5 w-3.5" /></button>
+                <Link to={`/instructor/repair-jobs/${j.id}/components`} title="Kelola komponen" className="rounded-lg p-1.5 text-muted-foreground hover:bg-blue-50 hover:text-blue-600 inline-flex items-center"><Cpu className="h-3.5 w-3.5" /></Link>
                 <button onClick={() => void toggleActive(j)} title={j.isActive ? "Nonaktifkan" : "Aktifkan"} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted">{j.isActive ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}</button>
                 <button onClick={() => void del(j)} title="Hapus misi" className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50"><Trash2 className="h-3.5 w-3.5" /></button>
               </div>

@@ -341,4 +341,77 @@ router.get("/instructors", async (_req, res) => {
   res.json(instructors);
 });
 
+// ---------------------------------------------------------------- Skill CRUD (admin only)
+router.get("/skills-manage", async (_req, res) => {
+  const skills = await prisma.skill.findMany({
+    orderBy: { code: "asc" },
+    include: {
+      _count: { select: { materials: true, questions: true, repairJobs: true, cases: true } },
+    },
+  });
+  res.json(skills.map((s) => ({
+    id: s.id, code: s.code, name: s.name, description: s.description,
+    materialCount:  s._count.materials,
+    questionCount:  s._count.questions,
+    repairJobCount: s._count.repairJobs,
+    caseCount:      s._count.cases,
+  })));
+});
+
+router.post("/skills-manage", async (req, res) => {
+  const { code, name, description } = req.body as { code: string; name: string; description: string };
+  if (!code?.trim() || !name?.trim()) {
+    res.status(422).json({ error: "Kode dan nama skill wajib diisi." }); return;
+  }
+  const existing = await prisma.skill.findUnique({ where: { code: code.trim().toUpperCase() } });
+  if (existing) { res.status(409).json({ error: "Kode skill sudah ada." }); return; }
+  const skill = await prisma.skill.create({
+    data: { code: code.trim().toUpperCase(), name: name.trim(), description: description?.trim() ?? "" },
+  });
+  res.status(201).json(skill);
+});
+
+router.put("/skills-manage/:id", async (req, res) => {
+  const { name, description } = req.body as { name?: string; description?: string };
+  const data: any = {};
+  if (typeof name === "string" && name.trim()) data.name = name.trim();
+  if (typeof description === "string") data.description = description.trim();
+  if (!Object.keys(data).length) { res.status(422).json({ error: "Tidak ada data yang diubah." }); return; }
+  const updated = await prisma.skill.update({ where: { id: req.params.id }, data });
+  res.json(updated);
+});
+
+router.delete("/skills-manage/:id", async (req, res) => {
+  // Cegah hapus skill yang masih punya konten
+  const counts = await prisma.skill.findUnique({
+    where: { id: req.params.id },
+    include: { _count: { select: { materials: true, questions: true, repairJobs: true } } },
+  });
+  if (!counts) { res.status(404).json({ error: "Skill tidak ditemukan." }); return; }
+  const total = counts._count.materials + counts._count.questions + counts._count.repairJobs;
+  if (total > 0) {
+    res.status(409).json({ error: `Skill masih memiliki ${total} konten. Hapus semua konten skill ini terlebih dahulu.` });
+    return;
+  }
+  await prisma.skill.delete({ where: { id: req.params.id } });
+  res.json({ ok: true });
+});
+
+// ---------------------------------------------------------------- Repair jobs management (admin lihat semua)
+router.get("/repair-jobs", async (_req, res) => {
+  const jobs = await prisma.repairJob.findMany({
+    include: {
+      skill: { select: { id: true, code: true, name: true } },
+      _count: { select: { attempts: true, components: true } },
+    },
+    orderBy: { order: "asc" },
+  });
+  res.json(jobs.map((j) => ({
+    id: j.id, title: j.title, symptom: j.symptom, deviceType: j.deviceType,
+    difficulty: j.difficulty, timeLimitSec: j.timeLimitSec, maxHearts: j.maxHearts,
+    isActive: j.isActive, order: j.order, skill: j.skill,
+    attemptCount: j._count.attempts, componentCount: j._count.components,
+  })));
+});
+
 export default router;

@@ -251,6 +251,15 @@ router.get("/repair-jobs", async (_req, res) => {
   })));
 });
 
+router.get("/repair-jobs/:id", async (req, res) => {
+  const job = await prisma.repairJob.findUnique({
+    where: { id: req.params.id },
+    include: { skill: { select: { id: true, code: true, name: true } } },
+  });
+  if (!job) { res.status(404).json({ error: "Misi tidak ditemukan." }); return; }
+  res.json(job);
+});
+
 router.put("/repair-jobs/:id", async (req, res) => {
   const { isActive, difficulty, title, symptom, timeLimitSec, maxHearts } = req.body;
   const data: any = {};
@@ -308,6 +317,90 @@ router.delete("/repair-jobs/:id", async (req, res) => {
     prisma.repairComponent.deleteMany({ where: { jobId: job.id } }),
     prisma.repairJob.delete({ where: { id: job.id } }),
   ]);
+  res.json({ ok: true });
+});
+
+// ---------------------------------------------------------------- Repair Components (sub-resource dari RepairJob)
+
+router.get("/repair-jobs/:jobId/components", async (req, res) => {
+  const components = await prisma.repairComponent.findMany({
+    where: { jobId: req.params.jobId },
+    orderBy: { key: "asc" },
+  });
+  res.json(components);
+});
+
+const componentSchema = z.object({
+  key:             z.string().min(1).max(50),
+  name:            z.string().min(1).max(100),
+  category:        z.string().min(1).max(50),
+  slot:            z.string().min(1).max(50),
+  isFaulty:        z.boolean().optional(),
+  fixType:         z.enum(["REPLACE", "RESEAT", "CLEAN", "RECONNECT"]),
+  faultLabel:      z.string().nullable().optional(),
+  inspectClue:     z.string().min(1),
+  readings:        z.record(z.string()).optional(),
+  replacementName: z.string().nullable().optional(),
+});
+
+router.post("/repair-jobs/:jobId/components", async (req, res) => {
+  const data = componentSchema.parse(req.body);
+  // pastikan job ada
+  const job = await prisma.repairJob.findUnique({ where: { id: req.params.jobId } });
+  if (!job) { res.status(404).json({ error: "Repair job tidak ditemukan." }); return; }
+  // pastikan key unik dalam job
+  const existing = await prisma.repairComponent.findUnique({
+    where: { jobId_key: { jobId: req.params.jobId, key: data.key } },
+  });
+  if (existing) { res.status(409).json({ error: `Key "${data.key}" sudah ada di misi ini.` }); return; }
+
+  const comp = await prisma.repairComponent.create({
+    data: {
+      jobId:           req.params.jobId,
+      key:             data.key,
+      name:            data.name,
+      category:        data.category,
+      slot:            data.slot,
+      isFaulty:        data.isFaulty ?? false,
+      fixType:         data.fixType,
+      faultLabel:      data.faultLabel ?? null,
+      inspectClue:     data.inspectClue,
+      readings:        data.readings ?? {},
+      replacementName: data.replacementName ?? null,
+    },
+  });
+  res.status(201).json(comp);
+});
+
+router.put("/repair-jobs/:jobId/components/:compId", async (req, res) => {
+  const data = componentSchema.partial().parse(req.body);
+  const comp = await prisma.repairComponent.findUnique({ where: { id: req.params.compId } });
+  if (!comp || comp.jobId !== req.params.jobId) {
+    res.status(404).json({ error: "Komponen tidak ditemukan." }); return;
+  }
+  const updated = await prisma.repairComponent.update({
+    where: { id: req.params.compId },
+    data: {
+      ...(data.name            !== undefined && { name:            data.name }),
+      ...(data.category        !== undefined && { category:        data.category }),
+      ...(data.slot            !== undefined && { slot:            data.slot }),
+      ...(data.isFaulty        !== undefined && { isFaulty:        data.isFaulty }),
+      ...(data.fixType         !== undefined && { fixType:         data.fixType }),
+      ...(data.faultLabel      !== undefined && { faultLabel:      data.faultLabel }),
+      ...(data.inspectClue     !== undefined && { inspectClue:     data.inspectClue }),
+      ...(data.readings        !== undefined && { readings:        data.readings }),
+      ...(data.replacementName !== undefined && { replacementName: data.replacementName }),
+    },
+  });
+  res.json(updated);
+});
+
+router.delete("/repair-jobs/:jobId/components/:compId", async (req, res) => {
+  const comp = await prisma.repairComponent.findUnique({ where: { id: req.params.compId } });
+  if (!comp || comp.jobId !== req.params.jobId) {
+    res.status(404).json({ error: "Komponen tidak ditemukan." }); return;
+  }
+  await prisma.repairComponent.delete({ where: { id: req.params.compId } });
   res.json({ ok: true });
 });
 

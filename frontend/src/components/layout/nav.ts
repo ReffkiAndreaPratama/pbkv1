@@ -16,6 +16,8 @@ import {
   GraduationCap,
   ClipboardCheck,
   Bot,
+  Cpu,
+  Settings2,
   type LucideIcon,
 } from "lucide-react";
 
@@ -50,20 +52,21 @@ export const bottomNav: NavItem[] = [
 ];
 
 export const adminNavItems: NavItem[] = [
-  { title: "Ringkasan", path: "/admin", icon: LayoutDashboard, end: true },
-  { title: "Pengguna",  path: "/admin/users",     icon: Users },
-  { title: "Kategori Skill", path: "/admin/skills", icon: Layers },
-  { title: "Kasus",    path: "/admin/cases",     icon: Wrench },
-  { title: "Soal Kuis", path: "/admin/questions", icon: ListChecks },
-  { title: "Materi",   path: "/admin/materials", icon: Database },
-  { title: "Monitor Progres", path: "/admin/progress", icon: Activity },
+  { title: "Ringkasan",      path: "/admin",               icon: LayoutDashboard, end: true },
+  { title: "Pengguna",       path: "/admin/users",          icon: Users },
+  { title: "Kelola Skill",   path: "/admin/skills-manage",  icon: Settings2 },
+  { title: "Statistik Skill",path: "/admin/skills",         icon: Layers },
+  { title: "Kasus",          path: "/admin/cases",          icon: Wrench },
+  { title: "Soal Kuis",      path: "/admin/questions",      icon: ListChecks },
+  { title: "Materi",         path: "/admin/materials",      icon: Database },
+  { title: "Monitor Progres",path: "/admin/progress",       icon: Activity },
 ];
 
 export const instructorNavItems: NavItem[] = [
-  { title: "Dashboard",  path: "/instructor",              icon: LayoutDashboard, end: true },
-  { title: "Materi",     path: "/instructor/materials",   icon: BookOpenText },
-  { title: "Soal Kuis",  path: "/instructor/questions",   icon: ListChecks },
-  { title: "Simulasi",   path: "/instructor/repair-jobs", icon: Wrench },
+  { title: "Dashboard",  path: "/instructor",                icon: LayoutDashboard, end: true },
+  { title: "Materi",     path: "/instructor/materials",      icon: BookOpenText },
+  { title: "Soal Kuis",  path: "/instructor/questions",      icon: ListChecks },
+  { title: "Simulasi",   path: "/instructor/repair-jobs",    icon: Wrench },
 ];
 
 export const adminIcon = ShieldCheck;
