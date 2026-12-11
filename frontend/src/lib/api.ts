@@ -1,5 +1,5 @@
-export const TOKEN_KEY = "techtutor_token";
-export const USER_KEY = "techtutor_user";
+export const TOKEN_KEY = "techdiagnose_token";
+export const USER_KEY = "techdiagnose_user";
 
 // Di dev, "/api" di-proxy Vite ke backend (:5000). Di produksi (build/preview/PWA),
 // request harus menuju backend langsung — bisa diset lewat VITE_API_BASE saat build.
@@ -77,7 +77,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     const isAuthAttempt = path === "/api/auth/login" || path === "/api/auth/register";
     if (res.status === 401 && !isAuthAttempt) {
       clearToken();
-      window.dispatchEvent(new Event("techtutor:unauthorized"));
+      window.dispatchEvent(new Event("techdiagnose:unauthorized"));
       throw new ApiError(401, "Sesi berakhir. Silakan masuk kembali.");
     }
     const text = await res.text();

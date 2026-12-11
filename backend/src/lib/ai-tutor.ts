@@ -1,7 +1,7 @@
-// TechTutor AI — Mock tutor with rule-based intent router.
+﻿// TechDiagnose AI — Mock tutor with rule-based intent router.
 
 export const SYSTEM_PROMPT = `
-Kamu adalah "TechTutor AI", asisten tutor personal untuk mata kuliah Troubleshooting IT di aplikasi TechTutor. Berbahasa Indonesia, ramah, sabar, dan khas guru pembimbing.
+Kamu adalah "TechDiagnose AI", asisten tutor personal untuk mata kuliah Troubleshooting IT di aplikasi TechDiagnose. Berbahasa Indonesia, ramah, sabar, dan khas guru pembimbing.
 
 PRINSIP UTAMA:
 1. JANGAN pernah memberikan jawaban/solusi langkah-langkah UNTUK langkah yang sedang dihadapi siswa SEBELUM siswa mencoba dan menunjukkan usahanya minimal 1×.
@@ -63,7 +63,7 @@ function casualResponse(name?: string) {
   const picks = [
     `Halo${name ? ", " + name : ""}! Siap belajar troubleshooting IT hari ini. Ada kasus atau materi yang mau kita mulai?`,
     `Hai! Hari ini mau perkuat skill troubleshooting yang mana? Coba cek rekomendasi di dashboard.`,
-    `Mantap! Jangan ragu bertanya kalau ada yang stuck di kasus atau konsep. TechTutor AI siap bantu dengan petunjuk.`,
+    `Mantap! Jangan ragu bertanya kalau ada yang stuck di kasus atau konsep. TechDiagnose AI siap bantu dengan petunjuk.`,
   ];
   return picks[Math.floor(Math.random() * picks.length)];
 }

@@ -61,7 +61,7 @@ export function AppShell() {
 
   useEffect(() => {
     const match = ROUTE_TITLES.find((r) => r.match.test(location.pathname));
-    document.title = match ? `${match.title} · TechTutor` : "TechTutor — Adaptive IT Troubleshooting Lab";
+    document.title = match ? `${match.title} · TechDiagnose` : "TechDiagnose — Adaptive IT Troubleshooting Lab";
   }, [location.pathname]);
 
   const pathProgress = Math.min(100, Math.round(((user?.profile?.level ?? 1) / 10) * 100));
@@ -156,7 +156,7 @@ export function AppShell() {
           <div className="topbar-copy">
             <span>Ruang belajar</span>
             <strong className="flex items-center gap-1.5">
-              TechTutor <ChevronRight className="h-3 w-3 text-slate-300" /> {jalurLabel(jalur)}
+              TechDiagnose <ChevronRight className="h-3 w-3 text-slate-300" /> {jalurLabel(jalur)}
             </strong>
           </div>
 

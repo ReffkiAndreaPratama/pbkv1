@@ -3,7 +3,7 @@
 
 export type SoundName = "select" | "inspect" | "fix" | "wrong" | "win" | "lose";
 
-const STORAGE_KEY = "techtutor:sound-muted";
+const STORAGE_KEY = "techdiagnose:sound-muted";
 let ctx: AudioContext | null = null;
 
 function audioContext(): AudioContext | null {

@@ -104,7 +104,7 @@ export function ProfilePage() {
     setJalur(j);
     setJalurState(j);
     toast.success(`Jalur diubah ke ${j === "PC" ? "Troubleshooting PC" : "Troubleshooting Laptop"}.`);
-    window.dispatchEvent(new Event("techtutor:jalur-change"));
+    window.dispatchEvent(new Event("techdiagnose:jalur-change"));
   };
 
   const tabs: { id: Tab; label: string; icon: LucideIcon }[] = [

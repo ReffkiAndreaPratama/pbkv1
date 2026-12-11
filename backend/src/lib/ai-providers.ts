@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ai-providers.ts — Multi-provider LLM router dengan auto-fallback.
  *
  * Provider chain (urutan prioritas):
@@ -125,8 +125,8 @@ async function callOpenRouter(req: LLMRequest): Promise<LLMResponse> {
     baseURL: "https://openrouter.ai/api/v1",
     apiKey: key,
     defaultHeaders: {
-      "HTTP-Referer": "https://techtutor.app",
-      "X-Title": "TechTutor AI Tutor",
+      "HTTP-Referer": "https://TechDiagnose.app",
+      "X-Title": "TechDiagnose AI Tutor",
     },
   });
 
@@ -156,7 +156,7 @@ import { respondToUser } from "./ai-tutor";
 
 function callMock(req: LLMRequest): LLMResponse {
   const { reply } = respondToUser({ message: req.userMessage, skillName: req.skillName, contextPage: req.contextPage });
-  return { text: reply, provider: "mock", model: "techtutor-rule-engine", fallback: true };
+  return { text: reply, provider: "mock", model: "TechDiagnose-rule-engine", fallback: true };
 }
 
 // ------------------------------------------------------------------ helper: is retriable error
@@ -245,3 +245,4 @@ export function getProviderStatus() {
     mode: process.env.AI_PROVIDER ?? "auto",
   };
 }
+

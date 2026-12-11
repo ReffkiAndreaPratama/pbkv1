@@ -1,4 +1,4 @@
-// Shared domain types for the TechTutor frontend.
+// Shared domain types for the TechDiagnose frontend.
 
 export type Role = "USER" | "ADMIN";
 export type Difficulty = "EASY" | "MEDIUM" | "HARD";

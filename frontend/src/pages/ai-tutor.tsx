@@ -58,7 +58,7 @@ export function AiTutorPage() {
   const [messages, setMessages] = useState<ChatMsg[]>([
     {
       role: "tutor",
-      text: "Halo! Aku TechTutor AI. Tanyakan konsep troubleshooting, minta petunjuk kasus, atau diskusi soal. Aku tidak akan memberi jawaban langsung sebelum kamu mencoba.",
+      text: "Halo! Aku TechDiagnose AI. Tanyakan konsep troubleshooting, minta petunjuk kasus, atau diskusi soal. Aku tidak akan memberi jawaban langsung sebelum kamu mencoba.",
     },
   ]);
   const [input, setInput]   = useState("");
@@ -140,7 +140,7 @@ export function AiTutorPage() {
       <div className="page-heading">
         <div>
           <span className="kicker">AI TUTOR</span>
-          <h1>TechTutor AI</h1>
+          <h1>TechDiagnose AI</h1>
           <p>Pendamping belajar kontekstual — bertanya, minta petunjuk, atau diskusi konsep.</p>
         </div>
         {/* Provider indicator */}
@@ -166,7 +166,7 @@ export function AiTutorPage() {
             <div className="ai-title">
               <span><Bot size={18} /></span>
               <div>
-                <h2>TechTutor AI</h2>
+                <h2>TechDiagnose AI</h2>
                 <p>
                   {activeProviders.length > 0
                     ? `${activeProviders.join(", ")} · auto-route aktif`
@@ -220,7 +220,7 @@ export function AiTutorPage() {
                       <span><Sparkles size={14} /></span>
                       <div>
                         <div className="flex items-center gap-2">
-                          <strong>TechTutor AI</strong>
+                          <strong>TechDiagnose AI</strong>
                           {m.provider && m.provider !== "mock" && (
                             <span className={cn(
                               "rounded-full border px-1.5 py-0 font-mono text-[7px] font-bold uppercase tracking-widest",
@@ -243,7 +243,7 @@ export function AiTutorPage() {
                 )}
                 {loading && (
                   <div className="tutor-typing dark">
-                    <i /><i /><i /> TechTutor sedang berpikir…
+                    <i /><i /><i /> TechDiagnose sedang berpikir…
                   </div>
                 )}
               </div>
@@ -255,7 +255,7 @@ export function AiTutorPage() {
               </div>
 
               <div className="ai-composer">
-                <span>TANYA TECHTUTOR AI</span>
+                <span>TANYA TECHDIAGNOSE AI</span>
                 <div>
                   <textarea
                     onChange={(e) => setInput(e.target.value)}
@@ -278,7 +278,7 @@ export function AiTutorPage() {
               <div className="tutor-welcome dark">
                 <span><BookOpenText size={20} /></span>
                 <h3>Cara bertanya yang efektif</h3>
-                <p>TechTutor AI memandu proses berpikir, bukan memberi jawaban jadi.</p>
+                <p>TechDiagnose AI memandu proses berpikir, bukan memberi jawaban jadi.</p>
               </div>
               <div className="tutor-suggestions dark">
                 {SUGGESTIONS.map((q) => (

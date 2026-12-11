@@ -67,7 +67,7 @@ export function AuthLayout({ heading, children }: { heading: ReactNode; children
           </div>
           <div className="mt-4 flex items-center justify-between font-mono-tech text-[9px] uppercase tracking-[0.16em] text-slate-600">
             <span className="inline-flex items-center gap-1.5">
-              <MonitorCog className="h-3 w-3" /> TechTutor AI
+              <MonitorCog className="h-3 w-3" /> TechDiagnose AI
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> sistem siap

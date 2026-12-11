@@ -156,7 +156,7 @@ export function LandingPage() {
             </h1>
 
             <p className="mt-5 max-w-md text-[14px] leading-relaxed text-slate-400">
-              TechTutor AI mengubah teori troubleshooting jadi praktik nyata — baca gejalanya, pilih langkah diagnosis, dan
+              TechDiagnose AI mengubah teori troubleshooting jadi praktik nyata — baca gejalanya, pilih langkah diagnosis, dan
               perbaiki perangkat di bengkel simulasi.
             </p>
 
@@ -456,7 +456,7 @@ export function LandingPage() {
             Platform pembelajaran troubleshooting · PC & laptop
           </p>
           <small className="font-mono-tech text-[9.5px] uppercase tracking-[0.14em] text-slate-600">
-            © {new Date().getFullYear()} TechTutor AI
+            © {new Date().getFullYear()} TechDiagnose AI
           </small>
         </div>
       </footer>

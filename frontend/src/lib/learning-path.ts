@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 
 export type Jalur = "PC" | "Laptop";
 
-const STORAGE_KEY = "techtutor:jalur";
-const EVENT = "techtutor:jalur-change";
+const STORAGE_KEY = "techdiagnose:jalur";
+const EVENT = "techdiagnose:jalur-change";
 
 function read(): Jalur {
   if (typeof window === "undefined") return "PC";

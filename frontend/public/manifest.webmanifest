@@ -1,6 +1,6 @@
-{
-  "name": "TechTutor — IT Troubleshooting Lab",
-  "short_name": "TechTutor",
+﻿{
+  "name": "TechDiagnose — IT Troubleshooting Lab",
+  "short_name": "TechDiagnose",
   "description": "Platform pembelajaran troubleshooting IT adaptif dengan simulasi kasus interaktif, bengkel PC/Laptop, kuis adaptif, dan AI tutor.",
   "lang": "id",
   "dir": "ltr",
@@ -74,7 +74,7 @@
       "sizes": "512x512",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "Dashboard TechTutor — progres dan rekomendasi belajar"
+      "label": "Dashboard TechDiagnose — progres dan rekomendasi belajar"
     },
     {
       "src": "/icons/icon-512.png",
@@ -89,3 +89,4 @@
     "preferred_width": 400
   }
 }
+

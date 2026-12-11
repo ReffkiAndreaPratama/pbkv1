@@ -13,7 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export const REPAIR_TUTORIAL_KEY = "techtutor:repair-tutorial-done";
+export const REPAIR_TUTORIAL_KEY = "techdiagnose:repair-tutorial-done";
 
 export function hasSeenRepairTutorial(): boolean {
   if (typeof window === "undefined") return false;

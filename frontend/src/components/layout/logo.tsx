@@ -8,7 +8,7 @@ export function Logo({ inverse = false, className, onClick }: { inverse?: boolea
         <MonitorCog size={21} />
       </span>
       <span>
-        TechTutor <strong>AI</strong>
+        TechDiagnose <strong>AI</strong>
       </span>
     </button>
   );

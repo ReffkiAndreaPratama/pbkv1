@@ -7,7 +7,7 @@ import { useAuth } from "@/lib/auth";
 import { flowTarget } from "@/lib/flow";
 import { AuthLayout, AuthHeading, AuthField } from "@/components/layout/auth-layout";
 
-const REMEMBER_KEY = "techtutor:remember-email";
+const REMEMBER_KEY = "techdiagnose:remember-email";
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -42,7 +42,7 @@ export function LoginPage() {
   };
 
   return (
-    <AuthLayout heading={<AuthHeading icon={<Lock size={20} />} subtitle="Lanjutkan progres pembelajaranmu." title="Masuk ke TechTutor AI" />}>
+    <AuthLayout heading={<AuthHeading icon={<Lock size={20} />} subtitle="Lanjutkan progres pembelajaranmu." title="Masuk ke TechDiagnose AI" />}>
       <form className="space-y-3.5" onSubmit={submit}>
         {error && (
           <div

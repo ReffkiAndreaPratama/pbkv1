@@ -43,13 +43,13 @@ export function InstallBanner() {
   };
 
   return (
-    <div className="install-banner" role="dialog" aria-label="Pasang aplikasi TechTutor">
+    <div className="install-banner" role="dialog" aria-label="Pasang aplikasi TechDiagnose">
       <button className="install-banner-close" onClick={() => setDismissed(true)} type="button" aria-label="Tutup banner pasang aplikasi">
         <X size={16} />
       </button>
       <span className="install-banner-icon"><Download size={18} /></span>
       <div className="install-banner-copy">
-        <strong>Pasang TechTutor</strong>
+        <strong>Pasang TechDiagnose</strong>
         <span>Akses lebih cepat seperti aplikasi biasa, tanpa browser tab.</span>
       </div>
       <button className="install-banner-cta" onClick={handleInstall} type="button">Install</button>

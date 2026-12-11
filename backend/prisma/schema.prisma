@@ -13,7 +13,6 @@ datasource db {
 
 enum Role {
   USER
-  INSTRUCTOR
   ADMIN
 }
 

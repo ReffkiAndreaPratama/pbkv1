@@ -52,7 +52,7 @@ export function RegisterPage() {
         <AuthHeading
           icon={<UserPlus size={20} />}
           subtitle="Buat akun pelajar untuk menyimpan progres dan profil kemampuanmu."
-          title="Daftar ke TechTutor AI"
+          title="Daftar ke TechDiagnose AI"
         />
       }
     >

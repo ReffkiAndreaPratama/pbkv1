@@ -34,8 +34,8 @@ export function InstructorMaterialsPage() {
 
   const load = () => {
     Promise.all([
-      api.get<Material[]>("/api/instructor/materials"),
-      api.get<Skill[]>("/api/instructor/skills"),
+      api.get<Material[]>("/api/admin/content/materials"),
+      api.get<Skill[]>("/api/admin/content/skills"),
     ]).then(([m, s]) => { setMaterials(m); setSkills(s); }).catch(() => setMaterials([]));
   };
   useEffect(load, []);
@@ -49,7 +49,7 @@ export function InstructorMaterialsPage() {
     setEditing(m);
     setForm({ title: m.title, summary: m.summary, content: "", skillId: m.skillId, stage: m.stage, order: m.order, imageUrl: m.imageUrl ?? "", videoUrl: m.videoUrl ?? "" });
     // Load full content
-    api.get<Material & { content: string }>(`/api/instructor/materials/${m.id}`).then((full) => setForm((f) => ({ ...f, content: full.content })));
+    api.get<Material & { content: string }>(`/api/admin/content/materials/${m.id}`).then((full) => setForm((f) => ({ ...f, content: full.content })));
     setShowForm(true);
   };
 
@@ -58,10 +58,10 @@ export function InstructorMaterialsPage() {
     setSaving(true);
     try {
       if (editing) {
-        await api.put(`/api/instructor/materials/${editing.id}`, { ...form, imageUrl: form.imageUrl || null, videoUrl: form.videoUrl || null });
+        await api.put(`/api/admin/content/materials/${editing.id}`, { ...form, imageUrl: form.imageUrl || null, videoUrl: form.videoUrl || null });
         toast.success("Materi diperbarui.");
       } else {
-        await api.post("/api/instructor/materials", { ...form, imageUrl: form.imageUrl || null, videoUrl: form.videoUrl || null });
+        await api.post("/api/admin/content/materials", { ...form, imageUrl: form.imageUrl || null, videoUrl: form.videoUrl || null });
         toast.success("Materi ditambahkan.");
       }
       setShowForm(false);
@@ -71,7 +71,7 @@ export function InstructorMaterialsPage() {
   };
 
   const toggleActive = async (m: Material) => {
-    await api.put(`/api/instructor/materials/${m.id}`, { isActive: !m.isActive });
+    await api.put(`/api/admin/content/materials/${m.id}`, { isActive: !m.isActive });
     load();
   };
 

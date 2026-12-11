@@ -1,5 +1,5 @@
-/**
- * TechTutor Service Worker v3
+﻿/**
+ * TechDiagnose Service Worker v3
  * Strategy:
  *   - navigate → network-first, fallback ke cached shell
  *   - API calls → network-only (jangan cache data user)
@@ -7,7 +7,7 @@
  */
 // vite-plugin-pwa akan inject manifest ke sini saat build
 // eslint-disable-next-line no-undef
-const VERSION = "techtutor-v3";
+const VERSION = "TechDiagnose-v3";
 const SHELL = ["/", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
@@ -78,3 +78,4 @@ self.addEventListener("fetch", (event) => {
     );
   }
 });
+

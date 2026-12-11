@@ -22,7 +22,7 @@ export function AITutorWidget({ onNavigating }: { onNavigating?: () => void }) {
   const [messages, setMessages] = useState<ChatMsg[]>([
     {
       role: "tutor",
-      text: "Halo! Aku TechTutor AI, asisten belajarmu. Mau tanya konsep, minta petunjuk kasus, atau diskusi soal troubleshooting?",
+      text: "Halo! Aku TechDiagnose AI, asisten belajarmu. Mau tanya konsep, minta petunjuk kasus, atau diskusi soal troubleshooting?",
     },
   ]);
   const [input, setInput] = useState("");
@@ -53,17 +53,17 @@ export function AITutorWidget({ onNavigating }: { onNavigating?: () => void }) {
   return (
     <>
       <button className={cn("tutor-fab", open && "is-open")} onClick={() => setOpen((o) => !o)} type="button">
-        {open ? <X size={16} /> : <Sparkles size={16} />} {open ? "Tutup" : "TechTutor AI"}
+        {open ? <X size={16} /> : <Sparkles size={16} />} {open ? "Tutup" : "TechDiagnose AI"}
       </button>
 
       {open && (
-        <div className="tutor-widget-panel" role="dialog" aria-label="TechTutor AI">
+        <div className="tutor-widget-panel" role="dialog" aria-label="TechDiagnose AI">
           <div className="tutor-identity">
             <span>
               <Bot size={18} />
             </span>
             <div>
-              <h2>TechTutor AI</h2>
+              <h2>TechDiagnose AI</h2>
               <p>Pendamping belajar kontekstual</p>
             </div>
             <i>● Online</i>
@@ -92,7 +92,7 @@ export function AITutorWidget({ onNavigating }: { onNavigating?: () => void }) {
                         <Sparkles size={14} />
                       </span>
                       <div>
-                        <strong>TechTutor AI</strong>
+                        <strong>TechDiagnose AI</strong>
                         <p>{m.text}</p>
                       </div>
                     </div>
@@ -102,7 +102,7 @@ export function AITutorWidget({ onNavigating }: { onNavigating?: () => void }) {
                   <div className="tutor-typing">
                     <i />
                     <i />
-                    <i /> TechTutor sedang berpikir…
+                    <i /> TechDiagnose sedang berpikir…
                   </div>
                 )}
               </div>
@@ -151,7 +151,7 @@ export function AITutorWidget({ onNavigating }: { onNavigating?: () => void }) {
               </div>
               <div className="tutor-leading-note">
                 <Sparkles size={14} />
-                TechTutor AI tidak memberi jawaban langsung sebelum kamu mencoba dulu — itu cara belajar troubleshooting yang benar!
+                TechDiagnose AI tidak memberi jawaban langsung sebelum kamu mencoba dulu — itu cara belajar troubleshooting yang benar!
               </div>
             </div>
           )}

@@ -33,7 +33,7 @@ export function AdminDashboardPage() {
     <div className="animate-fade-in">
       <PageHeader
         title="Dashboard Admin"
-        subtitle="Ringkasan aktivitas seluruh pengguna TechTutor."
+        subtitle="Ringkasan aktivitas seluruh pengguna TechDiagnose."
       />
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3">

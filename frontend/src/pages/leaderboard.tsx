@@ -33,7 +33,7 @@ export function LeaderboardPage() {
       <EmptyState
         icon={<Trophy className="h-6 w-6" />}
         title="Belum ada peserta"
-        description="Ajak temanmu ikut TechTutor dan mulai kumpulkan XP bersama."
+        description="Ajak temanmu ikut TechDiagnose dan mulai kumpulkan XP bersama."
         action={
           <Link
             to="/practice"

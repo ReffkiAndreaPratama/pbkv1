@@ -46,7 +46,7 @@ export function AdaptivePage() {
 
   const state = !p.pretestDone ? "needs" : (p.posttestDone && (p.posttestScore ?? 0) >= 70) ? "mastered" : "developing";
   const stateCopy = {
-    needs: { title: "Belum ada profil kemampuan", text: "Kerjakan pretest agar TechTutor dapat menyusun rekomendasi belajar adaptif.", cta: "Kerjakan Pretest", href: "/quiz/pretest" },
+    needs: { title: "Belum ada profil kemampuan", text: "Kerjakan pretest agar TechDiagnose dapat menyusun rekomendasi belajar adaptif.", cta: "Kerjakan Pretest", href: "/quiz/pretest" },
     developing: { title: "Kamu sedang berkembang", text: `Fokus saat ini: ${jalurLabel(jalur)}. Terus latih skill yang masih di bawah 75%.`, cta: "Mulai Latihan", href: "/practice" },
     mastered: { title: "Selamat, jalur dikuasai!", text: "Posttest sudah lulus. Jaga kemampuanmu dengan kuis adaptif berkala.", cta: "Kuis Singkat", href: "/quiz/adaptive" },
   }[state];

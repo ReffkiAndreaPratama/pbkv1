@@ -287,7 +287,7 @@ export function OnboardingPage() {
         </div>
 
         <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] pt-4 font-mono-tech text-[9px] uppercase tracking-[0.16em] text-slate-600">
-          <span>TechTutor AI · kalibrasi belajar</span>
+          <span>TechDiagnose AI · kalibrasi belajar</span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> data tersimpan lokal & server
           </span>
