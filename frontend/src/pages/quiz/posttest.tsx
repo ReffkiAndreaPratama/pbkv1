@@ -449,8 +449,8 @@ export function PosttestPage() {
             </span>
           </div>
           <div className="mt-4 flex gap-2">
-            <button type="button" onClick={() => navigate("/cases")} className="inline-flex h-9 items-center gap-2 rounded-xl bg-emerald-500 px-4 text-[11.5px] font-bold text-slate-950 hover:bg-emerald-400">
-              Simulasi Kasus <ArrowRight className="h-3.5 w-3.5" />
+            <button type="button" onClick={() => navigate("/repair")} className="inline-flex h-9 items-center gap-2 rounded-xl bg-emerald-500 px-4 text-[11.5px] font-bold text-slate-950 hover:bg-emerald-400">
+              Simulasi PC <ArrowRight className="h-3.5 w-3.5" />
             </button>
             <button type="button" onClick={() => navigate("/practice")} className="inline-flex h-9 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 text-[11.5px] font-semibold text-slate-200 hover:bg-white/10">
               Latihan Quiz

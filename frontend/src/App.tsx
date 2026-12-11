@@ -16,9 +16,6 @@ import { ExamPage } from "@/pages/exam";
 import { ProfilePage } from "@/pages/profile";
 import { AdaptivePage } from "@/pages/adaptive";
 import { AiTutorPage } from "@/pages/ai-tutor";
-import { CasesPage } from "@/pages/cases/index";
-import { CaseDetailPage } from "@/pages/cases/detail";
-import { SimulationPage } from "@/pages/simulation";
 import { RepairIndexPage } from "@/pages/repair/index";
 import { RepairPlayPage } from "@/pages/repair/play";
 import { MaterialsPage } from "@/pages/materials/index";
@@ -40,7 +37,6 @@ import { AdminProgressPage } from "@/pages/admin/progress";
 import { InstructorDashboardPage } from "@/pages/instructor/dashboard";
 import { InstructorMaterialsPage } from "@/pages/instructor/materials";
 import { InstructorQuestionsPage } from "@/pages/instructor/questions";
-import { InstructorCasesPage } from "@/pages/instructor/cases";
 import { InstructorRepairJobsPage } from "@/pages/instructor/repair-jobs";
 import { NotFoundPage } from "@/pages/not-found";
 
@@ -118,11 +114,12 @@ export default function App() {
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/adaptive" element={<AdaptivePage />} />
             <Route path="/ai" element={<AiTutorPage />} />
-            <Route path="/cases" element={<CasesPage />} />
-            <Route path="/cases/:id" element={<CaseDetailPage />} />
-            <Route path="/simulation/:attemptId" element={<SimulationPage />} />
             <Route path="/repair" element={<RepairIndexPage />} />
             <Route path="/repair/:attemptId" element={<RepairPlayPage />} />
+            {/* Legacy: redirect simulasi kasus lama ke bengkel */}
+            <Route path="/cases" element={<Navigate to="/repair" replace />} />
+            <Route path="/cases/:id" element={<Navigate to="/repair" replace />} />
+            <Route path="/simulation/:attemptId" element={<Navigate to="/repair" replace />} />
             <Route path="/materials" element={<MaterialsPage />} />
             <Route path="/materials/:id" element={<MaterialDetailPage />} />
             <Route path="/quiz/pretest" element={<PretestPage />} />
@@ -143,7 +140,6 @@ export default function App() {
             <Route path="/instructor" element={<RequireRole role="INSTRUCTOR"><InstructorDashboardPage /></RequireRole>} />
             <Route path="/instructor/materials" element={<RequireRole role="INSTRUCTOR"><InstructorMaterialsPage /></RequireRole>} />
             <Route path="/instructor/questions" element={<RequireRole role="INSTRUCTOR"><InstructorQuestionsPage /></RequireRole>} />
-            <Route path="/instructor/cases" element={<RequireRole role="INSTRUCTOR"><InstructorCasesPage /></RequireRole>} />
             <Route path="/instructor/repair-jobs" element={<RequireRole role="INSTRUCTOR"><InstructorRepairJobsPage /></RequireRole>} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />

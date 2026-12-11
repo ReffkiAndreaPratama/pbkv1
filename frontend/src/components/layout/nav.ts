@@ -2,7 +2,6 @@ import {
   LayoutDashboard,
   BookOpenText,
   ListChecks,
-  MonitorCog,
   Target,
   UserRound,
   Sparkles,
@@ -31,8 +30,7 @@ export const navItems: NavItem[] = [
   { title: "Dashboard",    path: "/dashboard",      icon: LayoutDashboard, end: true },
   { title: "Materi",       path: "/materials",      icon: BookOpenText },
   { title: "Latihan",      path: "/practice",       icon: ListChecks },
-  { title: "Simulasi",     path: "/cases",          icon: MonitorCog },
-  { title: "Simulasi PC",  path: "/repair",         icon: Wrench },
+  { title: "Simulasi",     path: "/repair",         icon: Wrench },
   { title: "AI Tutor",     path: "/ai",             icon: Bot },
   { title: "Posttest",     path: "/quiz/posttest",  icon: ClipboardCheck },
   { title: "Ujian",        path: "/exam",           icon: GraduationCap },
@@ -44,11 +42,11 @@ export const navItems: NavItem[] = [
 ];
 
 export const bottomNav: NavItem[] = [
-  { title: "Dashboard",   path: "/dashboard", icon: LayoutDashboard, end: true },
-  { title: "Simulasi",    path: "/cases",     icon: MonitorCog },
-  { title: "Simulasi PC", path: "/repair",    icon: Wrench },
-  { title: "AI Tutor",    path: "/ai",        icon: Bot },
-  { title: "Profil",      path: "/profile",   icon: UserRound },
+  { title: "Dashboard", path: "/dashboard", icon: LayoutDashboard, end: true },
+  { title: "Materi",     path: "/materials", icon: BookOpenText },
+  { title: "Simulasi",   path: "/repair",    icon: Wrench },
+  { title: "AI Tutor",   path: "/ai",        icon: Bot },
+  { title: "Profil",     path: "/profile",   icon: UserRound },
 ];
 
 export const adminNavItems: NavItem[] = [
@@ -62,11 +60,10 @@ export const adminNavItems: NavItem[] = [
 ];
 
 export const instructorNavItems: NavItem[] = [
-  { title: "Dashboard",     path: "/instructor",              icon: LayoutDashboard, end: true },
-  { title: "Materi",        path: "/instructor/materials",   icon: BookOpenText },
-  { title: "Soal Kuis",     path: "/instructor/questions",   icon: ListChecks },
-  { title: "Simulasi Kasus",path: "/instructor/cases",       icon: MonitorCog },
-  { title: "Simulasi PC",   path: "/instructor/repair-jobs", icon: Wrench },
+  { title: "Dashboard",  path: "/instructor",              icon: LayoutDashboard, end: true },
+  { title: "Materi",     path: "/instructor/materials",   icon: BookOpenText },
+  { title: "Soal Kuis",  path: "/instructor/questions",   icon: ListChecks },
+  { title: "Simulasi",   path: "/instructor/repair-jobs", icon: Wrench },
 ];
 
 export const adminIcon = ShieldCheck;

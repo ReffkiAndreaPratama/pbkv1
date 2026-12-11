@@ -221,6 +221,19 @@ router.put("/cases/:id", async (req, res) => {
   res.json(updated);
 });
 
+router.delete("/cases/:id", async (req, res) => {
+  const c = await prisma.caseModel.findUnique({ where: { id: req.params.id } });
+  if (!c) { res.status(404).json({ error: "Kasus tidak ditemukan." }); return; }
+  await prisma.$transaction([
+    prisma.simulationStep.deleteMany({ where: { attempt: { caseId: c.id } } }),
+    prisma.simulationAttempt.deleteMany({ where: { caseId: c.id } }),
+    prisma.caseOption.deleteMany({ where: { caseId: c.id } }),
+    prisma.caseNode.deleteMany({ where: { caseId: c.id } }),
+    prisma.caseModel.delete({ where: { id: c.id } }),
+  ]);
+  res.json({ ok: true });
+});
+
 // ---------------------------------------------------------------- Repair Jobs
 router.get("/repair-jobs", async (_req, res) => {
   const jobs = await prisma.repairJob.findMany({
@@ -249,6 +262,53 @@ router.put("/repair-jobs/:id", async (req, res) => {
   if (typeof maxHearts === "number") data.maxHearts = maxHearts;
   const updated = await prisma.repairJob.update({ where: { id: req.params.id }, data, include: { skill: true } });
   res.json(updated);
+});
+
+// CREATE repair job — misi baru (komponen diisi via komponen seed atau tambah manual di bawah)
+router.post("/repair-jobs", async (req, res) => {
+  const { skillId, title, scenario, symptom, deviceType, difficulty, timeLimitSec, maxHearts, order, components } = req.body;
+  if (!skillId || !title?.trim() || !symptom?.trim()) {
+    res.status(422).json({ error: "skillId, title, dan symptom wajib diisi." });
+    return;
+  }
+  const job = await prisma.repairJob.create({
+    data: {
+      skillId,
+      title: title.trim(),
+      scenario: scenario ?? "",
+      symptom: symptom.trim(),
+      deviceType: deviceType === "LAPTOP" ? "LAPTOP" : "PC",
+      difficulty: ["EASY","MEDIUM","HARD"].includes(difficulty) ? difficulty : "MEDIUM",
+      timeLimitSec: Number(timeLimitSec) || 180,
+      maxHearts: Number(maxHearts) || 3,
+      order: Number(order) || 999,
+      isActive: true,
+      ...(Array.isArray(components) && components.length > 0 && {
+        components: {
+          create: components.map((c: any) => ({
+            key: c.key, name: c.name, category: c.category ?? "CORE", slot: c.slot ?? c.key,
+            isFaulty: !!c.isFaulty, fixType: c.fixType ?? "REPLACE", faultLabel: c.faultLabel ?? null,
+            inspectClue: c.inspectClue ?? "Tidak ada anomali visual.", readings: c.readings ?? {},
+            replacementName: c.replacementName ?? null,
+          })),
+        },
+      }),
+    },
+    include: { skill: true, components: true },
+  });
+  res.status(201).json(job);
+});
+
+// DELETE repair job beserta attempts
+router.delete("/repair-jobs/:id", async (req, res) => {
+  const job = await prisma.repairJob.findUnique({ where: { id: req.params.id } });
+  if (!job) { res.status(404).json({ error: "Misi tidak ditemukan." }); return; }
+  await prisma.$transaction([
+    prisma.repairAttempt.deleteMany({ where: { jobId: job.id } }),
+    prisma.repairComponent.deleteMany({ where: { jobId: job.id } }),
+    prisma.repairJob.delete({ where: { id: job.id } }),
+  ]);
+  res.json({ ok: true });
 });
 
 // ---------------------------------------------------------------- Stats ringkasan konten (bukan user)

@@ -6,7 +6,6 @@ import {
   ClipboardList,
   FileQuestion,
   Layers,
-  MonitorCog,
   Wrench,
 } from "lucide-react";
 import { api } from "@/lib/api";
@@ -34,10 +33,9 @@ export function InstructorDashboardPage() {
   if (!stats) return <PageLoader />;
 
   const menus = [
-    { title: "Materi",         desc: `${stats.matCount} materi aktif`,         path: "/instructor/materials",    icon: BookOpenText,  color: "bg-sky-400/10 text-sky-300 border-sky-400/25" },
-    { title: "Soal Kuis",      desc: `${stats.qCount} soal aktif`,             path: "/instructor/questions",    icon: FileQuestion,  color: "bg-violet-400/10 text-violet-300 border-violet-400/25" },
-    { title: "Simulasi Kasus", desc: `${stats.caseCount} kasus aktif`,         path: "/instructor/cases",        icon: MonitorCog,    color: "bg-emerald-400/10 text-emerald-300 border-emerald-400/25" },
-    { title: "Simulasi PC",    desc: `${stats.repairCount} misi aktif`,        path: "/instructor/repair-jobs",  icon: Wrench,        color: "bg-amber-400/10 text-amber-300 border-amber-400/25" },
+    { title: "Materi",      desc: `${stats.matCount} materi aktif`,    path: "/instructor/materials",    icon: BookOpenText,  color: "bg-sky-400/10 text-sky-300 border-sky-400/25" },
+    { title: "Soal Kuis",   desc: `${stats.qCount} soal aktif`,        path: "/instructor/questions",    icon: FileQuestion,  color: "bg-violet-400/10 text-violet-300 border-violet-400/25" },
+    { title: "Simulasi",    desc: `${stats.repairCount} misi aktif`,   path: "/instructor/repair-jobs",  icon: Wrench,        color: "bg-amber-400/10 text-amber-300 border-amber-400/25" },
   ];
 
   return (

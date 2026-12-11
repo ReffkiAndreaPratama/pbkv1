@@ -252,6 +252,73 @@ router.put("/users/:id/role", async (req, res) => {
   res.json(updated);
 });
 
+// CREATE user (admin) — daftarkan user baru dengan role apapun
+router.post("/users", async (req, res) => {
+  const { name, email, password, role } = req.body as { name: string; email: string; password: string; role?: string };
+  if (!name?.trim() || !email?.trim() || !password || password.length < 6) {
+    res.status(422).json({ error: "Nama, email, dan password (min 6 karakter) wajib diisi." });
+    return;
+  }
+  const existing = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
+  if (existing) { res.status(409).json({ error: "Email sudah terdaftar." }); return; }
+  const bcrypt = (await import("bcryptjs")).default;
+  const hashed = await bcrypt.hash(password, 10);
+  const user = await prisma.user.create({
+    data: {
+      name: name.trim(),
+      email: email.trim().toLowerCase(),
+      password: hashed,
+      role: (["USER", "INSTRUCTOR", "ADMIN"].includes(role ?? "") ? role : "USER") as "USER" | "INSTRUCTOR" | "ADMIN",
+      profile: { create: {} },
+    },
+    select: { id: true, name: true, email: true, role: true, createdAt: true },
+  });
+  res.status(201).json(user);
+});
+
+// UPDATE user (admin) — edit nama, email, role
+router.put("/users/:id", async (req, res) => {
+  const { name, email, role } = req.body as { name?: string; email?: string; role?: string };
+  const user = await prisma.user.findUnique({ where: { id: req.params.id } });
+  if (!user) { res.status(404).json({ error: "User tidak ditemukan." }); return; }
+  const data: any = {};
+  if (typeof name === "string" && name.trim()) data.name = name.trim();
+  if (typeof email === "string" && email.trim()) {
+    const existing = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
+    if (existing && existing.id !== user.id) { res.status(409).json({ error: "Email sudah dipakai user lain." }); return; }
+    data.email = email.trim().toLowerCase();
+  }
+  if (role && ["USER", "INSTRUCTOR", "ADMIN"].includes(role)) data.role = role;
+  const updated = await prisma.user.update({
+    where: { id: user.id },
+    data,
+    select: { id: true, name: true, email: true, role: true, createdAt: true },
+  });
+  res.json(updated);
+});
+
+// DELETE user (admin)
+router.delete("/users/:id", async (req, res) => {
+  const user = await prisma.user.findUnique({ where: { id: req.params.id } });
+  if (!user) { res.status(404).json({ error: "User tidak ditemukan." }); return; }
+  // Jangan sampai admin menghapus dirinya sendiri
+  if (user.id === (req.user as any)?.id) { res.status(422).json({ error: "Tidak bisa menghapus akun sendiri." }); return; }
+  await prisma.$transaction([
+    prisma.simulationStep.deleteMany({ where: { attempt: { userId: user.id } } }),
+    prisma.simulationAttempt.deleteMany({ where: { userId: user.id } }),
+    prisma.quizAnswer.deleteMany({ where: { session: { userId: user.id } } }),
+    prisma.quizSession.deleteMany({ where: { userId: user.id } }),
+    prisma.skillMastery.deleteMany({ where: { userId: user.id } }),
+    prisma.materialRead.deleteMany({ where: { userId: user.id } }),
+    prisma.activityLog.deleteMany({ where: { userId: user.id } }),
+    prisma.userAchievement.deleteMany({ where: { userId: user.id } }),
+    prisma.repairAttempt.deleteMany({ where: { userId: user.id } }),
+    prisma.learningProfile.deleteMany({ where: { userId: user.id } }),
+    prisma.user.delete({ where: { id: user.id } }),
+  ]);
+  res.json({ ok: true });
+});
+
 // Tambah instructor baru oleh admin
 router.post("/instructors", async (req, res) => {
   const { userId } = req.body as { userId: string };
