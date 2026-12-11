@@ -1,8 +1,8 @@
 {
-  "name": "techtutor-backend",
+  "name": "TechDiagnose-backend",
   "version": "1.0.0",
   "private": true,
-  "description": "TechTutor REST API - Adaptive troubleshooting learning platform",
+  "description": "TechDiagnose REST API - Adaptive troubleshooting learning platform",
   "main": "dist/index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",
@@ -30,7 +30,7 @@
     "groq-sdk": "^1.6.0",
     "jsonwebtoken": "^9.0.2",
     "openai": "^7.72.0",
-    "techtutor": "file:..",
+    "TechDiagnose": "file:..",
     "zod": "^3.24.2"
   },
   "devDependencies": {

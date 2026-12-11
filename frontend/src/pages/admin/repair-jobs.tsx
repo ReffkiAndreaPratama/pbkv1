@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Cpu, Eye, EyeOff, Pencil, Plus, Search, Settings2, Trash2, Wrench } from "lucide-react";
+import { Cpu, Eye, EyeOff, Pencil, Plus, Search, Trash2, Wrench } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { PageLoader, EmptyState } from "@/components/ui/feedback";
@@ -14,7 +14,7 @@ interface RepairJob {
   skill: { id?: string; code: string; name: string }; attemptCount: number; componentCount: number;
 }
 
-export function InstructorRepairJobsPage() {
+export function AdminRepairJobsPage() {
   const [jobs, setJobs]         = useState<RepairJob[] | null>(null);
   const [search, setSearch]     = useState("");
   const [deviceFilter, setDevice] = useState("ALL");
@@ -27,8 +27,8 @@ export function InstructorRepairJobsPage() {
 
   const load = () => {
     Promise.all([
-      api.get<RepairJob[]>("/api/instructor/repair-jobs"),
-      api.get<{ id: string; name: string; code: string }[]>("/api/instructor/skills"),
+      api.get<RepairJob[]>("/api/admin/content/repair-jobs"),
+      api.get<{ id: string; name: string; code: string }[]>("/api/admin/content/skills"),
     ]).then(([j, s]) => { setJobs(j); setSkills(s); }).catch(() => setJobs([]));
   };
   useEffect(load, []);
@@ -49,11 +49,11 @@ export function InstructorRepairJobsPage() {
     setSaving(true);
     try {
       if (editing) {
-        await api.put(`/api/instructor/repair-jobs/${editing.id}`, form);
+        await api.put(`/api/admin/content/repair-jobs/${editing.id}`, form);
         toast.success("Misi diperbarui.");
       } else {
         if (!form.skillId) { toast.error("Pilih skill."); setSaving(false); return; }
-        await api.post("/api/instructor/repair-jobs", form);
+        await api.post("/api/admin/content/repair-jobs", form);
         toast.success("Misi ditambahkan.");
       }
       setShowForm(false); load();
@@ -63,12 +63,12 @@ export function InstructorRepairJobsPage() {
 
   const del = async (j: RepairJob) => {
     if (!confirm(`Hapus misi "${j.title}"?\nSemua riwayat percobaan misi ini akan hilang.`)) return;
-    await api.del(`/api/instructor/repair-jobs/${j.id}`);
+    await api.del(`/api/admin/content/repair-jobs/${j.id}`);
     toast.success("Misi dihapus.");
     load();
   };
 
-  const toggleActive = async (j: RepairJob) => { await api.put(`/api/instructor/repair-jobs/${j.id}`, { isActive: !j.isActive }); load(); };
+  const toggleActive = async (j: RepairJob) => { await api.put(`/api/admin/content/repair-jobs/${j.id}`, { isActive: !j.isActive }); load(); };
 
   if (!jobs) return <PageLoader />;
   const visible = jobs.filter((j) =>
@@ -81,7 +81,7 @@ export function InstructorRepairJobsPage() {
     <div className="animate-fade-in space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Instruktur</div>
+          <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Admin</div>
           <h1 className="mt-0.5 font-display text-2xl font-extrabold">Kelola Simulasi</h1>
         </div>
         <Button onClick={openAdd}><Plus className="h-4 w-4" /> Tambah Misi</Button>
@@ -92,7 +92,7 @@ export function InstructorRepairJobsPage() {
         <select value={diffFilter} onChange={(e) => setDiff(e.target.value)} className="h-9 rounded-xl border border-border/70 bg-card px-3 text-sm outline-none"><option value="ALL">Semua Difficulty</option><option value="EASY">Mudah</option><option value="MEDIUM">Sedang</option><option value="HARD">Sulit</option></select>
       </div>
 
-      {visible.length === 0 ? <EmptyState icon={<Wrench className="h-6 w-6" />} title="Tidak ada misi" description="Misi dibuat via seed." /> : (
+      {visible.length === 0 ? <EmptyState icon={<Wrench className="h-6 w-6" />} title="Tidak ada misi" description="Tambahkan misi simulasi baru." /> : (
         <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-soft">
           {visible.map((j, i) => (
             <div key={j.id} className={cn("flex items-center gap-3 px-4 py-3 hover:bg-muted/30", i > 0 && "border-t border-border/60")}>
@@ -109,7 +109,7 @@ export function InstructorRepairJobsPage() {
               </div>
               <div className="flex shrink-0 gap-1">
                 <button onClick={() => openEdit(j)} title="Edit misi" className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted"><Pencil className="h-3.5 w-3.5" /></button>
-                <Link to={`/instructor/repair-jobs/${j.id}/components`} title="Kelola komponen" className="rounded-lg p-1.5 text-muted-foreground hover:bg-blue-50 hover:text-blue-600 inline-flex items-center"><Cpu className="h-3.5 w-3.5" /></Link>
+                <Link to={`/admin/repair-jobs/${j.id}/components`} title="Kelola komponen" className="rounded-lg p-1.5 text-muted-foreground hover:bg-blue-50 hover:text-blue-600 inline-flex items-center"><Cpu className="h-3.5 w-3.5" /></Link>
                 <button onClick={() => void toggleActive(j)} title={j.isActive ? "Nonaktifkan" : "Aktifkan"} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted">{j.isActive ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}</button>
                 <button onClick={() => void del(j)} title="Hapus misi" className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50"><Trash2 className="h-3.5 w-3.5" /></button>
               </div>
@@ -172,7 +172,7 @@ export function InstructorRepairJobsPage() {
               )}
               {!editing && (
                 <p className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-[11px] leading-relaxed text-sky-800">
-                  💡 Misi baru akan dibuat tanpa komponen. Tambahkan komponen (PSU, RAM, dll) lewat menu seed atau API, atau duplikasi pola misi yang ada. Misi tetap bisa disimpan dan diedit nanti.
+                  💡 Misi baru dibuat tanpa komponen. Setelah disimpan, buka ikon CPU untuk menambahkan komponen (PSU, RAM, dll).
                 </p>
               )}
             </div>

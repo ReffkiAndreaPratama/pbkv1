@@ -1,0 +1,36 @@
+# Render Blueprint - backend TechDiagnose (Express + Prisma)
+# Cara pakai: Render Dashboard -> New -> Blueprint -> pilih repo ini.
+# Database TIDAK dibuat di Render: free Postgres Render expired setelah 30 hari.
+# Pakai Neon Free Postgres, lalu isi DATABASE_URL saat Render memintanya.
+services:
+  - type: web
+    name: techdiagnose-api
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: backend
+    # Pakai schema PostgreSQL untuk production (schema.prisma lokal tetap SQLite).
+    buildCommand: npm ci --include=dev && cp prisma/schema.prod.prisma prisma/schema.prisma && npx prisma generate && npm run build
+    # db push idempoten: aman dijalankan tiap start, tidak menghapus data.
+    startCommand: npx prisma db push --skip-generate && node dist/index.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: FRONTEND_URL
+        sync: false
+      - key: AI_PROVIDER
+        value: auto
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false

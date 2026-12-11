@@ -1,128 +1,162 @@
-# Deploy TechTutor ke Internet
+# Deploy Gratis: Vercel + Render + Neon
 
-## Arsitektur
-- **Backend** → Railway (Node.js + PostgreSQL)
-- **Frontend** → Vercel (React SPA)
+Panduan deploy tanpa biaya untuk TechDiagnose AI.
 
----
+| Bagian | Layanan | Free tier |
+|---|---|---|
+| Frontend (React/Vite) | [Vercel](https://vercel.com) | Hobby, gratis non-komersial |
+| Backend (Express) | [Render](https://render.com) | Web Service gratis, 750 jam/bulan |
+| Database (PostgreSQL) | [Neon](https://neon.tech) | Gratis permanen, 1 GB |
 
-## 1. Deploy Backend ke Railway
-
-### A. Siapkan akun
-1. Daftar di https://railway.app (gratis, tanpa kartu kredit untuk hobby plan)
-
-### B. Buat project baru
-1. New Project → Deploy from GitHub repo
-2. Pilih repo: `ReffkiAndreaPratama/pbkv1`
-3. Set **Root Directory** = `/` (bukan `/backend`)
-4. Railway otomatis deteksi `nixpacks.toml`
-
-### C. Tambah PostgreSQL
-1. Di project Railway → klik "+ Add Service" → pilih "PostgreSQL"
-2. Railway otomatis set `DATABASE_URL` ke env backend
-
-### D. Isi Environment Variables di Railway
-```
-NODE_ENV=production
-JWT_SECRET=isi-dengan-string-random-panjang
-JWT_EXPIRES_IN=7d
-PORT=5000
-FRONTEND_URL=https://techtutor-mu.vercel.app   ← ganti dengan URL Vercel kamu
-
-# AI Providers (isi yang kamu punya):
-AI_PROVIDER=auto
-GEMINI_API_KEY=AIza...
-GROQ_API_KEY=gsk_...
-OPENROUTER_API_KEY=sk-or-...
-```
-
-### E. Seed database (sekali saja)
-Setelah deploy berhasil, jalankan via Railway CLI atau Console:
-```bash
-cd backend && npx tsx prisma/seed.ts
-```
-Atau di Railway Console tab: `cd backend && npx tsx prisma/seed.ts`
-
-### F. Catat URL backend
-Format: `https://pbkv1-production.up.railway.app`
+> Catatan: backend gratis Render **tidur setelah 15 menit tidak ada akses**. Request pertama setelah tidur butuh ±1 menit untuk bangun. Ini normal.
 
 ---
 
-## 2. Deploy Frontend ke Vercel
+## 0. Persiapan
 
-### A. Siapkan akun
-1. Daftar di https://vercel.com (gratis, tanpa kartu kredit)
+1. Repo sudah ada di GitHub.
+2. Node.js 20+ terpasang di komputer (untuk seeding manual jika perlu).
 
-### B. Import project
-1. New Project → Import dari GitHub: `ReffkiAndreaPratama/pbkv1`
-2. Set **Root Directory** = `frontend`
-3. Framework preset: **Vite**
+---
 
-### C. Isi Environment Variables di Vercel
+## 1. Database: Neon (gratis permanen)
+
+1. Buka https://neon.tech → daftar (GitHub/Google, **tanpa kartu kredit**).
+2. **Create project** → pilih region terdekat (mis. Singapore).
+3. Salin **connection string**, bentuknya:
+   ```
+   postgresql://user:password@ep-xxxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
+   ```
+4. Simpan string ini — nanti dipakai sebagai `DATABASE_URL`.
+
+> Jangan pakai free Postgres Render: datanya dihapus setelah 30 hari.
+
+---
+
+## 2. Backend: Render
+
+File `render.yaml` di root repo sudah disiapkan.
+
+1. Buka https://render.com → daftar dengan GitHub.
+2. **New +** → **Blueprint** → pilih repo ini.
+3. Render membaca `render.yaml`. Isi env yang diminta:
+   - `DATABASE_URL` → connection string Neon dari langkah 1
+   - `FRONTEND_URL` → sementara isi `https://placeholder.vercel.app` (diperbarui nanti)
+   - `GEMINI_API_KEY` / `GROQ_API_KEY` / `OPENROUTER_API_KEY` → opsional, boleh dikosongkan
+   - `JWT_SECRET` dibuat otomatis oleh Render
+4. Klik **Apply / Deploy** dan tunggu sampai **Live**.
+5. Catat URL backend, mis. `https://techdiagnose-api.onrender.com`.
+6. Tes: buka `https://techdiagnose-api.onrender.com/api/health` → harus muncul `{"ok":true,...}`.
+
+Build yang dijalankan Render:
+- menyalin `schema.prod.prisma` (PostgreSQL) menjadi `schema.prisma`
+- `prisma generate` + `npm run build`
+- start: `prisma db push` (aman, idempoten) lalu `node dist/index.js`
+
+### Seed database (sekali saja)
+
+Setelah backend Live, isi database dengan data awal:
+
+- Render Dashboard → service backend → tab **Shell**, jalankan:
+  ```bash
+  npx tsx prisma/seed.ts
+  ```
+
+Jika Shell tidak tersedia di plan gratis, jalankan dari komputer (pakai PowerShell):
+
+```powershell
+cd backend
+$env:DATABASE_URL="postgresql://...connection-string-neon..."
+Copy-Item prisma/schema.prod.prisma prisma/schema.prisma
+npx prisma generate
+npx prisma db push
+npx tsx prisma/seed.ts
+# kembalikan ke SQLite untuk development lokal:
+git checkout -- prisma/schema.prisma
+npx prisma generate
 ```
-VITE_API_BASE=https://pbkv1-production.up.railway.app
+
+> ⚠️ `seed.ts` **menghapus semua data** lalu mengisi ulang. Jangan jalankan di database yang sudah dipakai.
+
+Akun hasil seed:
+- Admin: `admin@TechDiagnose.app` / `admin1234`
+- Siswa: `demo1@TechDiagnose.app` / `demo1234`
+
+---
+
+## 3. Frontend: Vercel
+
+1. Buka https://vercel.com → daftar dengan GitHub.
+2. **Add New → Project** → import repo ini.
+3. Setting:
+   - **Root Directory**: `frontend`
+   - **Framework Preset**: Vite
+   - Build Command: `npm run build`
+   - Output Directory: `dist`
+4. **Environment Variables**:
+   ```
+   VITE_API_BASE=https://techdiagnose-api.onrender.com
+   ```
+   (ganti dengan URL Render kamu)
+5. **Deploy** → catat URL, mis. `https://TechDiagnose-xyz.vercel.app`.
+
+`frontend/vercel.json` sudah menangani SPA routing, cache asset, service worker PWA, dan header keamanan.
+
+---
+
+## 4. Sambungkan backend dan frontend
+
+Kembali ke Render → service backend → **Environment** → ubah:
+
 ```
-(Ganti dengan URL backend Railway kamu)
+FRONTEND_URL=https://TechDiagnose-xyz.vercel.app
+```
 
-### D. Build settings (auto-detect, tapi jika perlu set manual):
-- Build Command: `npm run build`
-- Output Directory: `dist`
-- Install Command: `npm install`
-
-### E. Deploy
-Klik Deploy → tunggu ~2 menit → dapat URL seperti:
-`https://techtutor-xyz.vercel.app`
+Simpan → Render restart otomatis. Ini diperlukan agar CORS mengizinkan frontend.
 
 ---
 
-## 3. Update FRONTEND_URL di Railway
-Setelah dapat URL Vercel, update env `FRONTEND_URL` di Railway dengan URL tersebut.
+## 5. API key AI (opsional)
+
+Tanpa key, AI tutor tetap jalan dalam mode offline (rule-based).
+
+- **Gemini** (gratis): https://aistudio.google.com/app/apikey
+- **Groq** (gratis): https://console.groq.com/keys
+- **OpenRouter** (gratis): https://openrouter.ai/settings/keys
+
+Isi salah satu/semua di Environment Variables Render, lalu restart service.
 
 ---
 
-## 4. Isi API Key AI (opsional tapi disarankan)
+## Checklist
 
-### Gemini Flash — GRATIS, 1500 req/hari
-1. Buka https://aistudio.google.com/app/apikey
-2. Klik "Create API Key"
-3. Copy key → isi `GEMINI_API_KEY` di Railway
-
-### Groq — GRATIS, 14400 req/hari, tercepat
-1. Buka https://console.groq.com/keys
-2. Klik "Create API Key"
-3. Copy key → isi `GROQ_API_KEY` di Railway
-
-### OpenRouter — GRATIS, 200 req/hari
-1. Buka https://openrouter.ai/settings/keys
-2. Klik "Create Key"
-3. Copy key → isi `OPENROUTER_API_KEY` di Railway
-
-> Tanpa API key → AI tutor tetap berjalan dalam mode offline (rule-based).
-
----
-
-## Checklist Final
-- [ ] Railway backend running → test `https://your-backend.up.railway.app/api/health`
-- [ ] Vercel frontend accessible
-- [ ] Login berhasil di production
-- [ ] AI tutor merespons
-- [ ] PWA bisa diinstall di HP (Chrome → "Add to Home Screen")
+- [ ] Neon project dibuat, connection string disalin
+- [ ] Render backend Live dan `/api/health` OK
+- [ ] Seed database berhasil
+- [ ] Vercel frontend Live
+- [ ] `VITE_API_BASE` di Vercel benar
+- [ ] `FRONTEND_URL` di Render benar
+- [ ] Login admin berhasil dari URL Vercel
+- [ ] AI tutor merespons (jika key diisi)
 
 ---
 
 ## Troubleshooting
 
-**Backend error "Module not found":**
-```bash
-cd backend && npm ci && npx prisma generate && npm run build
-```
+**Backend lambat saat pertama dibuka**
+Free service tidur setelah 15 menit idle. Tunggu ±1 menit, lalu refresh.
 
-**Database kosong setelah deploy:**
-Jalankan seed via Railway Console:
-```bash
-cd backend && node -e "require('./dist/lib/seed-runner')"
-```
-Atau via Railway CLI: `railway run cd backend && npx tsx prisma/seed.ts`
+**CORS error di browser**
+Pastikan `FRONTEND_URL` di Render persis sama dengan URL Vercel (tanpa trailing slash).
 
-**CORS error di browser:**
-Pastikan `FRONTEND_URL` di Railway sudah diisi dengan URL Vercel yang benar.
+**Database error / Prisma cannot connect**
+Pastikan `DATABASE_URL` Neon lengkap dan ada `?sslmode=require`.
+
+**Build gagal di Render: Prisma Client belum ada**
+Render harus menjalankan `npx prisma generate` di build command (sudah ada di `render.yaml`).
+
+**Login gagal setelah deploy**
+Database belum di-seed → jalankan seed (lihat langkah 2).
+
+**Frontend menembak `localhost:5000`**
+`VITE_API_BASE` belum diisi di Vercel → isi lalu redeploy.

@@ -134,8 +134,8 @@ async function seedUsers() {
 
   const admin = await prisma.user.create({
     data: {
-      email: "admin@techtutor.app",
-      name: "Admin TechTutor",
+      email: "admin@TechDiagnose.app",
+      name: "Admin TechDiagnose",
       password: password("admin1234"),
       role: "ADMIN",
       profile: {
@@ -146,7 +146,7 @@ async function seedUsers() {
 
   const demo = await prisma.user.create({
     data: {
-      email: "demo1@techtutor.app",
+      email: "demo1@TechDiagnose.app",
       name: "Demo Mahasiswa",
       password: password("demo1234"),
       profile: {
@@ -168,7 +168,7 @@ async function seedUsers() {
 
   await prisma.user.create({
     data: {
-      email: "demo2@techtutor.app",
+      email: "demo2@TechDiagnose.app",
       name: "Demo Siswa",
       password: password("demo1234"),
     },

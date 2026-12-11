@@ -1,4 +1,4 @@
-# TechTutor
+# TechDiagnose
 
 Platform pembelajaran adaptif untuk mata kuliah **Troubleshooting & Perawatan Komputer**. Siswa belajar mendiagnosis dan memperbaiki komputer/PC maupun laptop lewat simulasi kasus interaktif (decision-tree), **simulasi perbaikan langsung "Bengkel PC & Laptop"** (inspeksi komponen pada gambar perangkat, alat ukur, tindakan perbaikan, tes nyala), kuis adaptif per-skill, materi bacaan, tutor AI berbasis template (mock), dan gamification (XP, level, streak, achievements, leaderboard).
 
@@ -6,9 +6,9 @@ Platform pembelajaran adaptif untuk mata kuliah **Troubleshooting & Perawatan Ko
 
 | Role  | Email                    | Password   |
 |-------|--------------------------|------------|
-| Admin | `admin@techtutor.app`    | `admin1234`|
-| Siswa | `demo1@techtutor.app`    | `demo1234` |
-| Siswa | `demo2@techtutor.app`    | `demo1234` |
+| Admin | `admin@TechDiagnose.app`    | `admin1234`|
+| Siswa | `demo1@TechDiagnose.app`    | `demo1234` |
+| Siswa | `demo2@TechDiagnose.app`    | `demo1234` |
 
 Database telah di-seed dengan **6 skill, 32 kasus simulasi (350 node), 54 soal kuis, 24 materi, 15 achievement, 18 misi Bengkel (12 PC + 6 laptop, 110 komponen), dan 3 akun**. Akun demo1 sudah melewati onboarding + pretest/posttest sehingga dashboard dan rekomendasi adaptif langsung terisi.
 
@@ -24,7 +24,7 @@ Database telah di-seed dengan **6 skill, 32 kasus simulasi (350 node), 54 soal k
 ## Project structure
 
 ```
-techtutor/
+TechDiagnose/
 ├── backend/                  # Express REST API
 │   ├── prisma/
 │   │   ├── schema.prisma     # Skema DB (20 model)
@@ -52,7 +52,7 @@ techtutor/
 ## Setup
 
 ```bash
-cd techtutor
+cd TechDiagnose
 npm install                      # atau: npm run setup (install backend+frontend + db:setup)
 cp backend/.env.example backend/.env
 npm run db                       # prisma migrate deploy + seed (idempoten, bisa dijalankan berulang)

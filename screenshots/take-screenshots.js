@@ -1,5 +1,5 @@
 /**
- * Screenshot semua halaman TechTutor AI untuk laporan PBK.
+ * Screenshot semua halaman TechDiagnose AI untuk laporan PBK.
  * Jalankan: node screenshots/take-screenshots.js
  */
 const { chromium } = require("D:\\projects\\pbkv1\\node_modules\\playwright");
@@ -12,9 +12,9 @@ const W = 1440, H = 900;
 
 // Credential
 const USERS = {
-  user:       { email: "siswa@techtutor.app",  pass: "siswa1234" },
-  instructor: { email: "guru@techtutor.app",   pass: "guru1234" },
-  admin:      { email: "admin@techtutor.app",  pass: "admin1234" },
+  user:       { email: "siswa@TechDiagnose.app",  pass: "siswa1234" },
+  instructor: { email: "guru@TechDiagnose.app",   pass: "guru1234" },
+  admin:      { email: "admin@TechDiagnose.app",  pass: "admin1234" },
 };
 
 async function login(page, role) {

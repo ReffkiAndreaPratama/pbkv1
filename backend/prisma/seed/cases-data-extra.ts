@@ -1,4 +1,4 @@
-// TechTutor seed data - batch lanjutan: kasus (simulasi) tambahan.
+// TechDiagnose seed data - batch lanjutan: kasus (simulasi) tambahan.
 // Dipakai oleh prisma/seed.ts bersama CASES utama.
 import type { SeedCase } from "./cases-data";
 

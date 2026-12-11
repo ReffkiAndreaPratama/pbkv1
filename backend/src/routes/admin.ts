@@ -38,11 +38,19 @@ router.get("/cases", async (_req, res) => {
 });
 
 router.put("/cases/:id", async (req, res) => {
-  const { isActive, difficulty, title } = req.body as { isActive?: boolean; difficulty?: string; title?: string };
+  const { isActive, difficulty, title, scenario, targetSteps, expectedTimeSec, order, skillId } = req.body as {
+    isActive?: boolean; difficulty?: string; title?: string; scenario?: string;
+    targetSteps?: number; expectedTimeSec?: number; order?: number; skillId?: string;
+  };
   const data: any = {};
   if (typeof isActive === "boolean") data.isActive = isActive;
   if (difficulty && ["EASY", "MEDIUM", "HARD"].includes(difficulty)) data.difficulty = difficulty;
-  if (title) data.title = title;
+  if (typeof title === "string" && title.trim()) data.title = title.trim();
+  if (typeof scenario === "string") data.scenario = scenario;
+  if (targetSteps !== undefined) data.targetSteps = Number(targetSteps) || 1;
+  if (expectedTimeSec !== undefined) data.expectedTimeSec = Number(expectedTimeSec) || 600;
+  if (order !== undefined) data.order = Number(order) || 999;
+  if (typeof skillId === "string") data.skillId = skillId;
   const updated = await prisma.caseModel.update({ where: { id: req.params.id }, data, include: { skill: true } });
   res.json(updated);
 });
@@ -100,7 +108,7 @@ router.get("/materials", async (_req, res) => {
 });
 
 router.put("/materials/:id", async (req, res) => {
-  const { isActive, title, summary, content, order, skillId, imageUrl, videoUrl, links } = req.body;
+  const { isActive, title, summary, content, order, skillId, imageUrl, videoUrl, links, stage } = req.body;
   const data: any = {};
   if (typeof isActive === "boolean") data.isActive = isActive;
   if (typeof title === "string" && title.trim()) data.title = title.trim();
@@ -108,6 +116,7 @@ router.put("/materials/:id", async (req, res) => {
   if (typeof content === "string") data.content = content;
   if (order !== undefined) data.order = Number(order);
   if (typeof skillId === "string") data.skillId = skillId;
+  if (stage && ["DASAR", "MENENGAH", "MAHIR"].includes(stage)) data.stage = stage;
   if (imageUrl !== undefined) data.imageUrl = typeof imageUrl === "string" && imageUrl.trim() ? imageUrl.trim() : null;
   if (videoUrl !== undefined) data.videoUrl = typeof videoUrl === "string" && videoUrl.trim() ? videoUrl.trim() : null;
   if (links !== undefined) data.links = links;
@@ -197,7 +206,7 @@ router.delete("/materials/:id", async (req, res) => {
 });
 
 router.post("/materials", async (req, res) => {
-  const { skillId, title, summary, content, order, imageUrl, videoUrl, links } = req.body;
+  const { skillId, title, summary, content, order, imageUrl, videoUrl, links, stage } = req.body;
   if (!skillId || !title || !content) { res.status(422).json({ error: "skillId, title, dan content wajib diisi." }); return; }
   const m = await prisma.material.create({
     data: {
@@ -206,6 +215,7 @@ router.post("/materials", async (req, res) => {
       summary: summary ?? "",
       content,
       order: Number(order) || 1,
+      stage: ["DASAR", "MENENGAH", "MAHIR"].includes(stage) ? stage : "DASAR",
       isActive: true,
       imageUrl: typeof imageUrl === "string" && imageUrl.trim() ? imageUrl.trim() : null,
       videoUrl: typeof videoUrl === "string" && videoUrl.trim() ? videoUrl.trim() : null,
@@ -238,15 +248,15 @@ router.post("/cases", async (req, res) => {
 // ---------------------------------------------------------------- User role management (ADMIN only)
 router.put("/users/:id/role", async (req, res) => {
   const { role } = req.body as { role: string };
-  if (!["USER", "INSTRUCTOR", "ADMIN"].includes(role)) {
-    res.status(422).json({ error: "Role tidak valid. Gunakan: USER, INSTRUCTOR, atau ADMIN." });
+  if (!["USER", "ADMIN"].includes(role)) {
+    res.status(422).json({ error: "Role tidak valid. Gunakan: USER atau ADMIN." });
     return;
   }
   const user = await prisma.user.findUnique({ where: { id: req.params.id } });
   if (!user) { res.status(404).json({ error: "User tidak ditemukan." }); return; }
   const updated = await prisma.user.update({
     where: { id: req.params.id },
-    data: { role: role as "USER" | "INSTRUCTOR" | "ADMIN" },
+    data: { role: role as "USER" | "ADMIN" },
     select: { id: true, name: true, email: true, role: true },
   });
   res.json(updated);
@@ -268,7 +278,7 @@ router.post("/users", async (req, res) => {
       name: name.trim(),
       email: email.trim().toLowerCase(),
       password: hashed,
-      role: (["USER", "INSTRUCTOR", "ADMIN"].includes(role ?? "") ? role : "USER") as "USER" | "INSTRUCTOR" | "ADMIN",
+      role: (["USER", "ADMIN"].includes(role ?? "") ? role : "USER") as "USER" | "ADMIN",
       profile: { create: {} },
     },
     select: { id: true, name: true, email: true, role: true, createdAt: true },
@@ -288,7 +298,7 @@ router.put("/users/:id", async (req, res) => {
     if (existing && existing.id !== user.id) { res.status(409).json({ error: "Email sudah dipakai user lain." }); return; }
     data.email = email.trim().toLowerCase();
   }
-  if (role && ["USER", "INSTRUCTOR", "ADMIN"].includes(role)) data.role = role;
+  if (role && ["USER", "ADMIN"].includes(role)) data.role = role;
   const updated = await prisma.user.update({
     where: { id: user.id },
     data,
@@ -317,28 +327,6 @@ router.delete("/users/:id", async (req, res) => {
     prisma.user.delete({ where: { id: user.id } }),
   ]);
   res.json({ ok: true });
-});
-
-// Tambah instructor baru oleh admin
-router.post("/instructors", async (req, res) => {
-  const { userId } = req.body as { userId: string };
-  if (!userId) { res.status(422).json({ error: "userId wajib diisi." }); return; }
-  const updated = await prisma.user.update({
-    where: { id: userId },
-    data: { role: "INSTRUCTOR" },
-    select: { id: true, name: true, email: true, role: true },
-  });
-  res.json(updated);
-});
-
-// Daftar instructor
-router.get("/instructors", async (_req, res) => {
-  const instructors = await prisma.user.findMany({
-    where: { role: "INSTRUCTOR" },
-    select: { id: true, name: true, email: true, createdAt: true },
-    orderBy: { createdAt: "desc" },
-  });
-  res.json(instructors);
 });
 
 // ---------------------------------------------------------------- Skill CRUD (admin only)
@@ -417,7 +405,7 @@ router.get("/repair-jobs", async (_req, res) => {
 export default router;
 
 // ================================================================
-// CONTENT MANAGEMENT (dipindah dari instructor routes)
+// CONTENT MANAGEMENT
 // Semua endpoint di bawah hanya bisa diakses ADMIN
 // ================================================================
 import { z } from "zod";

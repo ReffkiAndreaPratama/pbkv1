@@ -1,10 +1,10 @@
 /**
- * InstructorRepairComponentsPage
+ * AdminRepairComponentsPage
  * Kelola komponen per repair job — CRUD lengkap dengan editor readings JSON.
- * Route: /instructor/repair-jobs/:jobId/components
+ * Route: /admin/repair-jobs/:jobId/components
  */
 import { useEffect, useState } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -12,11 +12,9 @@ import {
   ChevronDown,
   ChevronUp,
   Cpu,
-  Eye,
   Pencil,
   Plus,
   Trash2,
-  Wrench,
 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
@@ -64,9 +62,8 @@ const emptyForm = {
   replacementName: "",
 };
 
-export function InstructorRepairComponentsPage() {
+export function AdminRepairComponentsPage() {
   const { jobId } = useParams<{ jobId: string }>();
-  const navigate = useNavigate();
 
   const [job, setJob] = useState<RepairJob | null>(null);
   const [components, setComponents] = useState<RepairComponent[] | null>(null);
@@ -79,8 +76,8 @@ export function InstructorRepairComponentsPage() {
   const load = () => {
     if (!jobId) return;
     Promise.all([
-      api.get<RepairJob>(`/api/instructor/repair-jobs/${jobId}`),
-      api.get<RepairComponent[]>(`/api/instructor/repair-jobs/${jobId}/components`),
+      api.get<RepairJob>(`/api/admin/content/repair-jobs/${jobId}`),
+      api.get<RepairComponent[]>(`/api/admin/content/repair-jobs/${jobId}/components`),
     ])
       .then(([j, c]) => { setJob(j); setComponents(c); })
       .catch(() => { setJob(null); setComponents([]); });
@@ -124,10 +121,10 @@ export function InstructorRepairComponentsPage() {
     };
     try {
       if (editing) {
-        await api.put(`/api/instructor/repair-jobs/${jobId}/components/${editing.id}`, payload);
+        await api.put(`/api/admin/content/repair-jobs/${jobId}/components/${editing.id}`, payload);
         toast.success("Komponen diperbarui.");
       } else {
-        await api.post(`/api/instructor/repair-jobs/${jobId}/components`, payload);
+        await api.post(`/api/admin/content/repair-jobs/${jobId}/components`, payload);
         toast.success("Komponen ditambahkan.");
       }
       setShowForm(false);
@@ -142,7 +139,7 @@ export function InstructorRepairComponentsPage() {
   const del = async (c: RepairComponent) => {
     if (!confirm(`Hapus komponen "${c.name}"?`)) return;
     try {
-      await api.del(`/api/instructor/repair-jobs/${jobId}/components/${c.id}`);
+      await api.del(`/api/admin/content/repair-jobs/${jobId}/components/${c.id}`);
       toast.success("Komponen dihapus.");
       load();
     } catch (e: any) {
@@ -161,7 +158,7 @@ export function InstructorRepairComponentsPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-1">
-            <Link to="/instructor/repair-jobs" className="hover:text-blue-600 flex items-center gap-1">
+            <Link to="/admin/repair-jobs" className="hover:text-blue-600 flex items-center gap-1">
               <ArrowLeft size={14} /> Simulasi Bengkel
             </Link>
             {job && (

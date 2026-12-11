@@ -1,4 +1,4 @@
-// TechTutor seed data - batch lanjutan: pertanyaan & materi tambahan.
+// TechDiagnose seed data - batch lanjutan: pertanyaan & materi tambahan.
 // Dipakai oleh prisma/seed.ts bersama data statis utama.
 import type { SeedQuestion, SeedMaterial } from "./static-data";
 

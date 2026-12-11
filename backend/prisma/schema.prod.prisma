@@ -1,6 +1,6 @@
-// TechTutor - Prisma schema (PRODUCTION - PostgreSQL)
-// Dipakai saat deploy ke Railway / Render.
-// Jalankan: DATABASE_URL=... npx prisma migrate deploy
+// TechDiagnose - Prisma schema
+// Adaptive troubleshooting learning platform (Pembelajaran Berbasis Kasus)
+// Production: PostgreSQL (Neon). Gunakan prisma db push (migrasi lama dibuat untuk SQLite).
 
 generator client {
   provider = "prisma-client-js"
@@ -95,7 +95,7 @@ model LearningProfile {
   id             String        @id @default(cuid())
   userId         String        @unique
   learningStyle  LearningStyle @default(TEKS)
-  targetLevel    TargetLevel   @default(DASAR)
+  targetLevel    TargetLevel   @default(MENENGAH)
   waktuPerSesiMin Int          @default(30)
   skillPriority  Json?
   totalXp        Int           @default(0)
@@ -117,20 +117,20 @@ model Skill {
   name        String
   description String
 
-  materials    Material[]
-  cases        CaseModel[]
-  repairJobs   RepairJob[]
-  questions    Question[]
-  skillMastery SkillMastery[]
+  materials       Material[]
+  cases           CaseModel[]
+  repairJobs      RepairJob[]
+  questions       Question[]
+  skillMastery    SkillMastery[]
 }
 
 model SkillMastery {
-  id          String   @id @default(cuid())
-  userId      String
-  skillId     String
-  mastery     Float    @default(0)
-  attempts    Int      @default(0)
-  successes   Int      @default(0)
+  id         String   @id @default(cuid())
+  userId     String
+  skillId    String
+  mastery    Float    @default(0)
+  attempts   Int      @default(0)
+  successes  Int      @default(0)
   lastUpdated DateTime @default(now())
 
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -140,18 +140,19 @@ model SkillMastery {
 }
 
 model Material {
-  id       String  @id @default(cuid())
+  id       String      @id @default(cuid())
   skillId  String
   title    String
   summary  String
   content  String
-  order    Int     @default(0)
-  isActive Boolean @default(true)
+  order    Int         @default(0)
+  stage    TargetLevel @default(DASAR)
+  isActive Boolean     @default(true)
   imageUrl String?
   videoUrl String?
   links    Json?
 
-  skill        Skill          @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  skill       Skill          @relation(fields: [skillId], references: [id], onDelete: Cascade)
   materialRead MaterialRead[]
 
   @@index([skillId])
@@ -181,22 +182,22 @@ model CaseModel {
   order           Int        @default(0)
   createdAt       DateTime   @default(now())
 
-  skill    Skill              @relation(fields: [skillId], references: [id], onDelete: Cascade)
-  nodes    CaseNode[]
-  attempts SimulationAttempt[]
-  options  CaseOption[]
+  skill         Skill              @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  nodes         CaseNode[]
+  attempts      SimulationAttempt[]
+  options       CaseOption[]
 
   @@index([skillId])
 }
 
 model CaseNode {
-  id           String   @id @default(cuid())
-  caseId       String
-  nodeKey      String
-  type         NodeType
-  text         String
-  detail       String?
-  isOnBestPath Boolean  @default(false)
+  id          String   @id @default(cuid())
+  caseId      String
+  nodeKey     String
+  type        NodeType
+  text        String
+  detail      String?
+  isOnBestPath Boolean @default(false)
 
   case     CaseModel    @relation(fields: [caseId], references: [id], onDelete: Cascade)
   options  CaseOption[] @relation("NodeOptions")
@@ -206,11 +207,11 @@ model CaseNode {
 }
 
 model CaseOption {
-  id           String  @id @default(cuid())
+  id           String   @id @default(cuid())
   nodeId       String
   label        String
   nextNodeId   String?
-  isCorrect    Boolean @default(false)
+  isCorrect    Boolean  @default(false)
   condition    Json?
   effect       Json?
   feedbackText String?
@@ -225,21 +226,21 @@ model CaseOption {
 }
 
 model SimulationAttempt {
-  id              String    @id @default(cuid())
-  userId          String
-  caseId          String
-  status          SimStatus @default(IN_PROGRESS)
-  startedAt       DateTime  @default(now())
-  completedAt     DateTime?
-  totalMoves      Int       @default(0)
-  wrongMoves      Int       @default(0)
-  hintsUsed       Int       @default(0)
-  fullAnswerGiven Boolean   @default(false)
-  timeSec         Int       @default(0)
-  success         Boolean?
-  score           Float?
-  accuracy        Float?
-  signalState     Json?
+  id          String    @id @default(cuid())
+  userId      String
+  caseId      String
+  status      SimStatus @default(IN_PROGRESS)
+  startedAt   DateTime  @default(now())
+  completedAt DateTime?
+  totalMoves  Int       @default(0)
+  wrongMoves  Int       @default(0)
+  hintsUsed   Int       @default(0)
+  fullAnswerGiven Boolean @default(false)
+  timeSec     Int       @default(0)
+  success     Boolean?
+  score       Float?
+  accuracy    Float?
+  signalState Json?
 
   user  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   case  CaseModel @relation(fields: [caseId], references: [id], onDelete: Cascade)
@@ -276,33 +277,33 @@ model Question {
   videoUrl    String?
   isActive    Boolean    @default(true)
 
-  skill       Skill        @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  skill     Skill        @relation(fields: [skillId], references: [id], onDelete: Cascade)
   quizAnswers QuizAnswer[]
 
   @@index([skillId])
 }
 
 model QuizSession {
-  id          String    @id @default(cuid())
-  userId      String
-  type        QuizType
-  startedAt   DateTime  @default(now())
-  completedAt DateTime?
-  score       Float?
-  correctCount Int      @default(0)
-  totalCount  Int       @default(0)
+  id           String    @id @default(cuid())
+  userId       String
+  type         QuizType
+  startedAt    DateTime  @default(now())
+  completedAt  DateTime?
+  score        Float?
+  correctCount Int       @default(0)
+  totalCount   Int       @default(0)
 
   user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   answers QuizAnswer[]
 }
 
 model QuizAnswer {
-  id           String  @id @default(cuid())
+  id           String   @id @default(cuid())
   sessionId    String
   questionId   String
   selectedKeys Json
   isCorrect    Boolean
-  hintUsed     Boolean @default(false)
+  hintUsed     Boolean  @default(false)
 
   session  QuizSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   question Question    @relation(fields: [questionId], references: [id], onDelete: Cascade)
@@ -346,13 +347,17 @@ model UserAchievement {
   @@unique([userId, achievementId])
 }
 
+// ============================================================
+// Bengkel PC — hands-on repair simulation (gamified workbench)
+// ============================================================
+
 model RepairJob {
   id           String     @id @default(cuid())
   skillId      String
   title        String
   scenario     String
   symptom      String
-  deviceType   String     @default("PC")
+  deviceType   String     @default("PC") // PC | LAPTOP
   difficulty   Difficulty @default(MEDIUM)
   timeLimitSec Int        @default(180)
   maxHearts    Int        @default(3)
@@ -375,10 +380,10 @@ model RepairComponent {
   category        String
   slot            String
   isFaulty        Boolean @default(false)
-  fixType         String
+  fixType         String  // REPLACE | RESEAT | CLEAN | RECONNECT
   faultLabel      String?
   inspectClue     String
-  readings        Json?
+  readings        Json?   // { VISUAL?: string, MULTIMETER?: string, POST_CARD?: string, SOFTWARE?: string }
   replacementName String?
 
   job RepairJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
@@ -402,9 +407,9 @@ model RepairAttempt {
   timeSec        Int          @default(0)
   score          Float?
   success        Boolean?
-  fixedKeys      Json?
-  inspectedKeys  Json?
-  testedKeys     Json?
+  fixedKeys      Json?        // string[] komponen yang sudah diperbaiki
+  inspectedKeys  Json?        // string[] komponen yang sudah diinspeksi
+  testedKeys     Json?        // { [componentKey]: string[] } tool yang sudah dipakai
 
   user User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   job  RepairJob @relation(fields: [jobId], references: [id], onDelete: Cascade)

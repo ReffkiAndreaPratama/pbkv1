@@ -1,4 +1,4 @@
-// TechTutor seed data - 20 playable troubleshooting cases with decision trees.
+// TechDiagnose seed data - 20 playable troubleshooting cases with decision trees.
 
 export type SeedOption = {
   label: string;

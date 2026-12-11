@@ -2,12 +2,10 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   BadgeCheck,
-  GraduationCap,
   Pencil,
   Plus,
   Search,
   Trash2,
-  UserRound,
   Users,
   X,
 } from "lucide-react";
@@ -24,7 +22,7 @@ interface AdminUser {
   id: string;
   name: string;
   email: string;
-  role: "USER" | "INSTRUCTOR" | "ADMIN";
+  role: "USER" | "ADMIN";
   createdAt: string;
   simCount: number;
   profile: { totalXp: number; level: number; pretestDone: boolean; posttestDone: boolean; posttestScore: number | null; streakDays: number };
@@ -34,13 +32,12 @@ interface UserForm {
   name: string;
   email: string;
   password: string;
-  role: "USER" | "INSTRUCTOR" | "ADMIN";
+  role: "USER" | "ADMIN";
 }
 
 const ROLE_BADGE: Record<string, { label: string; cls: string }> = {
-  ADMIN:      { label: "Admin",      cls: "bg-blue-50 text-blue-700 border-blue-200" },
-  INSTRUCTOR: { label: "Instruktur", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-  USER:       { label: "Siswa",      cls: "bg-slate-50 text-slate-600 border-slate-200" },
+  ADMIN: { label: "Admin", cls: "bg-blue-50 text-blue-700 border-blue-200" },
+  USER:  { label: "Siswa", cls: "bg-slate-50 text-slate-600 border-slate-200" },
 };
 
 export function AdminUsersPage() {
@@ -101,17 +98,6 @@ export function AdminUsersPage() {
     finally { setBusy(null); }
   };
 
-  const changeRole = async (u: AdminUser, role: string) => {
-    if (!confirm(`Ubah role "${u.name}" menjadi ${role}?`)) return;
-    setBusy(u.id);
-    try {
-      await api.put(`/api/admin/users/${u.id}/role`, { role });
-      toast.success(`Role "${u.name}" → ${role}`);
-      load();
-    } catch (e: any) { toast.error(e.message); }
-    finally { setBusy(null); }
-  };
-
   if (!users) return <PageLoader />;
 
   const visible = users.filter((u) =>
@@ -132,7 +118,6 @@ export function AdminUsersPage() {
         <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className="h-9 rounded-xl border border-border/70 bg-card px-3 text-sm outline-none">
           <option value="ALL">Semua Role</option>
           <option value="USER">Siswa</option>
-          <option value="INSTRUCTOR">Instruktur</option>
           <option value="ADMIN">Admin</option>
         </select>
         <Button onClick={openAdd} className="ml-auto"><Plus className="h-4 w-4" /> Tambah User</Button>
@@ -155,7 +140,6 @@ export function AdminUsersPage() {
                       <span className="truncate text-sm font-semibold">{u.name}</span>
                       <span className={cn("rounded-full border px-1.5 py-0.5 text-[9px] font-bold", ROLE_BADGE[u.role]?.cls)}>
                         {u.role === "ADMIN" && <BadgeCheck className="mr-0.5 inline h-2.5 w-2.5" />}
-                        {u.role === "INSTRUCTOR" && <GraduationCap className="mr-0.5 inline h-2.5 w-2.5" />}
                         {ROLE_BADGE[u.role]?.label ?? u.role}
                       </span>
                     </div>
@@ -170,12 +154,6 @@ export function AdminUsersPage() {
                 {/* Actions */}
                 <div className="flex shrink-0 items-center gap-1">
                   <button onClick={() => openEdit(u)} title="Edit user" className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"><Pencil className="h-3.5 w-3.5" /></button>
-                  {u.role === "USER" && (
-                    <button onClick={() => void changeRole(u, "INSTRUCTOR")} title="Jadikan Instruktur" className="rounded-lg p-1.5 text-emerald-600 transition-colors hover:bg-emerald-50"><GraduationCap className="h-3.5 w-3.5" /></button>
-                  )}
-                  {u.role === "INSTRUCTOR" && (
-                    <button onClick={() => void changeRole(u, "USER")} title="Kembalikan jadi Siswa" className="rounded-lg p-1.5 text-amber-600 transition-colors hover:bg-amber-50"><UserRound className="h-3.5 w-3.5" /></button>
-                  )}
                   <button onClick={() => void del(u)} title="Hapus user" disabled={busy === u.id} className="rounded-lg p-1.5 text-rose-500 transition-colors hover:bg-rose-50 disabled:opacity-40"><Trash2 className="h-3.5 w-3.5" /></button>
                 </div>
               </div>
@@ -209,8 +187,8 @@ export function AdminUsersPage() {
               </div>
               <div>
                 <label className="mb-1.5 block text-xs font-bold text-muted-foreground">Role</label>
-                <div className="grid grid-cols-3 gap-2">
-                  {(["USER", "INSTRUCTOR", "ADMIN"] as const).map((r) => (
+                <div className="grid grid-cols-2 gap-2">
+                  {(["USER", "ADMIN"] as const).map((r) => (
                     <button
                       key={r}
                       type="button"

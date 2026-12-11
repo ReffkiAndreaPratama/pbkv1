@@ -1,4 +1,4 @@
-// TechTutor - Prisma schema
+// TechDiagnose - Prisma schema
 // Adaptive troubleshooting learning platform (Pembelajaran Berbasis Kasus)
 // Default provider: SQLite. PostgreSQL: set provider + DATABASE_URL, run db:setup.
 

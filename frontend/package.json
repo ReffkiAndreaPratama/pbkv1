@@ -1,5 +1,5 @@
 {
-  "name": "techtutor-frontend",
+  "name": "TechDiagnose-frontend",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -27,7 +27,7 @@
     "sonner": "^1.7.0",
     "tailwind-merge": "^2.5.5",
     "tailwindcss-animate": "^1.0.7",
-    "techtutor": "file:.."
+    "TechDiagnose": "file:.."
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

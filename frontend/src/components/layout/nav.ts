@@ -59,14 +59,8 @@ export const adminNavItems: NavItem[] = [
   { title: "Kasus",          path: "/admin/cases",          icon: Wrench },
   { title: "Soal Kuis",      path: "/admin/questions",      icon: ListChecks },
   { title: "Materi",         path: "/admin/materials",      icon: Database },
+  { title: "Simulasi",       path: "/admin/repair-jobs",    icon: Wrench },
   { title: "Monitor Progres",path: "/admin/progress",       icon: Activity },
-];
-
-export const instructorNavItems: NavItem[] = [
-  { title: "Dashboard",  path: "/instructor",                icon: LayoutDashboard, end: true },
-  { title: "Materi",     path: "/instructor/materials",      icon: BookOpenText },
-  { title: "Soal Kuis",  path: "/instructor/questions",      icon: ListChecks },
-  { title: "Simulasi",   path: "/instructor/repair-jobs",    icon: Wrench },
 ];
 
 export const adminIcon = ShieldCheck;

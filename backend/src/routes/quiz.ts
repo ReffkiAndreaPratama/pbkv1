@@ -576,7 +576,7 @@ router.post("/exam/start", async (req: any, res) => {
   });
   if (attemptsUsed >= EXAM_CONFIG.maxAttempts) {
     res.status(403).json({
-      error: `Batas ${EXAM_CONFIG.maxAttempts} percobaan ujian sudah tercapai. Hubungi instruktur untuk reset.`,
+      error: `Batas ${EXAM_CONFIG.maxAttempts} percobaan ujian sudah tercapai. Hubungi admin untuk reset.`,
     });
     return;
   }

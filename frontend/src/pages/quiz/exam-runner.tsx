@@ -420,7 +420,7 @@ export function ExamRunner({ onBackHref }: ExamRunnerProps) {
                   {blocked ? (
                     <div className="flex items-start gap-2 rounded-xl border border-rose-300/25 bg-rose-300/10 px-3 py-2 text-[11px] text-rose-200">
                       <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                      Batas {info.maxAttempts} percobaan sudah tercapai. Hubungi instruktur untuk reset.
+                      Batas {info.maxAttempts} percobaan sudah tercapai. Hubungi admin untuk reset.
                     </div>
                   ) : (
                     <button

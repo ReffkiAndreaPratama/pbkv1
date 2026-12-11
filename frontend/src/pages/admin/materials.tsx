@@ -19,6 +19,7 @@ interface AdminMaterial {
   summary: string;
   content: string;
   order: number;
+  stage: "DASAR" | "MENENGAH" | "MAHIR";
   isActive: boolean;
   readCount: number;
   imageUrl?: string | null;
@@ -44,6 +45,7 @@ const emptyForm = {
   summary: "",
   content: "",
   order: "1",
+  stage: "DASAR" as "DASAR" | "MENENGAH" | "MAHIR",
   imageUrl: "",
   videoUrl: "",
   links: "",
@@ -69,6 +71,7 @@ function EditorForm({
           summary: initial.material.summary,
           content: initial.material.content,
           order: String(initial.material.order),
+          stage: initial.material.stage,
           imageUrl: initial.material.imageUrl ?? "",
           videoUrl: initial.material.videoUrl ?? "",
           links: linksToText(initial.material.links),
@@ -91,6 +94,7 @@ function EditorForm({
       summary: form.summary,
       content: form.content,
       order: Number(form.order) || 1,
+      stage: form.stage,
       imageUrl: form.imageUrl,
       videoUrl: form.videoUrl,
       links: textToLinks(form.links),
@@ -143,6 +147,19 @@ function EditorForm({
         <div>
           <Label htmlFor="mt-order">Urutan</Label>
           <Input id="mt-order" type="number" value={form.order} onChange={set("order")} />
+        </div>
+        <div>
+          <Label htmlFor="mt-stage">Stage</Label>
+          <select
+            id="mt-stage"
+            value={form.stage}
+            onChange={set("stage")}
+            className="mt-1 flex h-9 w-full rounded-xl border border-input bg-card px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <option value="DASAR">Dasar</option>
+            <option value="MENENGAH">Menengah</option>
+            <option value="MAHIR">Mahir</option>
+          </select>
         </div>
         <div>
           <Label htmlFor="mt-video">Link YouTube</Label>
@@ -253,6 +270,7 @@ export function AdminMaterialsPage() {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="secondary" className="font-mono-tech">{m.skill.code}</Badge>
+                  <Badge variant="outline" className="text-[10px]">{m.stage}</Badge>
                   <h3 className="truncate text-sm font-semibold">{m.title}</h3>
                   {m.videoUrl && <Badge variant="info" className="text-[10px]">Video</Badge>}
                   {m.links && m.links.length > 0 && <Badge variant="outline" className="text-[10px]">+{m.links.length} link</Badge>}

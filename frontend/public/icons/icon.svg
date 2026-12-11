@@ -28,5 +28,5 @@
   <rect x="232" y="340" width="48" height="24" rx="4" fill="rgba(255,255,255,0.3)"/>
   <rect x="200" y="364" width="112" height="10" rx="5" fill="rgba(255,255,255,0.3)"/>
   <!-- TT text at bottom -->
-  <text x="256" y="430" text-anchor="middle" fill="rgba(255,255,255,0.7)" font-size="28" font-family="Arial" font-weight="800" letter-spacing="2">TechTutor</text>
+  <text x="256" y="430" text-anchor="middle" fill="rgba(255,255,255,0.7)" font-size="28" font-family="Arial" font-weight="800" letter-spacing="2">TechDiagnose</text>
 </svg>

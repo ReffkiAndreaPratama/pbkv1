@@ -1,4 +1,4 @@
-// TechTutor seed data - "Bengkel PC" repair simulation jobs.
+// TechDiagnose seed data - "Bengkel PC" repair simulation jobs.
 // Setiap job = satu PC rusak. Pemain mendiagnosis komponen dengan alat,
 // lalu memperbaikinya (ganti / reseat / bersihkan / sambung ulang) dan
 // akhirnya menekan "Tes Nyala" untuk menyelesaikan misi.

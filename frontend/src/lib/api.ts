@@ -28,7 +28,7 @@ export interface SessionUser {
   id: string;
   email: string;
   name: string;
-  role: "USER" | "INSTRUCTOR" | "ADMIN";
+  role: "USER" | "ADMIN";
   createdAt?: string;
   profile?: {
     level: number;

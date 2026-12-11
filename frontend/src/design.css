@@ -5857,7 +5857,7 @@ html {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* ---- Shared input-field utility (admin/instructor CRUD forms) ---- */
+/* ---- Shared input-field utility (admin CRUD forms) ---- */
 .input-field {
   height: 36px;
   padding: 0 12px;
